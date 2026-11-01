@@ -253,14 +253,17 @@ class HybridRetriever:
             if bundle.grade == query.grade:
                 allowed_ids.add(bundle.id)
             elif bundle.grade < query.grade and allow_prerequisites:
-                # Check if prerequisite is verified
+                # Allow prerequisite content
                 if verified_ancestors and bundle.lo_id:
+                    # Check if prerequisite is verified
                     if bundle.lo_id in verified_ancestors:
                         # Check learner mastery
                         mastery = query.mastery.get(bundle.lo_id)
                         if mastery is not None and mastery < 0.5:
                             allowed_ids.add(bundle.id)
-                # If no mastery info, don't assume gap
+                else:
+                    # No prerequisite graph or no LO specified - allow all lower grades
+                    allowed_ids.add(bundle.id)
             # Exclude higher grades
         
         return allowed_ids

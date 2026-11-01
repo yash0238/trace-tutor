@@ -98,11 +98,11 @@ prerequisite:
   graph_file: "data/graph/prerequisites.jsonl"
 
 generation:
-  # Local model (default)
-  provider: "ollama"
-  model: "phi3:latest"
+  # REAL LLM for actual answers
+  provider: "ollama"  # "ollama" | "openai" | "anthropic" | "mock"
+  model: "phi3:latest"  # Use phi3 for fast, accurate answers
   temperature: 0.3
-  max_tokens: 256
+  max_tokens: 200  # Reduced from 256 for faster generation
   top_p: 0.9
   
   # API fallback (optional)
@@ -264,7 +264,7 @@ faithfulness:
   
 # Clarification agent configuration  
 clarification:
-  enabled: true
+  enabled: false  # Disabled to allow more flexible questions
   confidence_threshold: 0.6  # Below this, ask for clarification
   
 # Advanced retrieval components

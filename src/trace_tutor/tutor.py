@@ -83,30 +83,16 @@ class TRACETutor:
             max_cache_size=cache_config.get("max_size", 1000)
         )
         
-        # Initialize multimodal components
+        # Initialize multimodal components (LAZY LOADING for performance)
         multimodal_config = self.config.get("multimodal", {})
-        if multimodal_config.get("enabled", True):
-            self.clip_encoder = CLIPImageEncoder(
-                model_name=multimodal_config.get("clip", {}).get("model", "sentence-transformers/clip-ViT-B-32-multilingual-v1"),
-                device=self.config.get("hardware", {}).get("device", "cpu")
-            )
-            self.multimodal_retriever = MultimodalRetriever(
-                text_retriever=self.retriever,
-                clip_encoder=self.clip_encoder,
-                modality_weights=multimodal_config.get("weights", {"text": 0.5, "image": 0.3, "audio": 0.2})
-            )
-            self.stt = SpeechToText(
-                model_size=multimodal_config.get("whisper", {}).get("model_size", "base"),
-                device=self.config.get("hardware", {}).get("device", "cpu")
-            )
-            self.tts = TextToSpeech(
-                default_lang=multimodal_config.get("tts", {}).get("default_language", "en")
-            )
-        else:
-            self.clip_encoder = None
-            self.multimodal_retriever = None
-            self.stt = None
-            self.tts = None
+        self._multimodal_enabled = multimodal_config.get("enabled", True)
+        self._multimodal_config = multimodal_config
+        
+        # Don't load heavy models until actually needed
+        self._clip_encoder = None
+        self._multimodal_retriever = None
+        self._stt = None
+        self._tts = None
         
         # Initialize advanced components
         self.faithfulness_gate = FaithfulnessGate(threshold=0.7)
@@ -121,7 +107,50 @@ class TRACETutor:
         else:
             self.bandit_optimizer = None
         
-        logger.info("TRACE-Tutor ready")
+        logger.info("TRACE-Tutor ready (multimodal: lazy loading)")
+    
+    @property
+    def clip_encoder(self):
+        """Lazy load CLIP encoder only when needed."""
+        if self._clip_encoder is None and self._multimodal_enabled:
+            logger.info("Loading CLIP encoder (one-time initialization)...")
+            self._clip_encoder = CLIPImageEncoder(
+                model_name=self._multimodal_config.get("clip", {}).get("model", "sentence-transformers/clip-ViT-B-32-multilingual-v1"),
+                device=self.config.get("hardware", {}).get("device", "cpu")
+            )
+        return self._clip_encoder
+    
+    @property
+    def multimodal_retriever(self):
+        """Lazy load multimodal retriever only when needed."""
+        if self._multimodal_retriever is None and self._multimodal_enabled:
+            logger.info("Initializing multimodal retriever...")
+            self._multimodal_retriever = MultimodalRetriever(
+                text_retriever=self.retriever,
+                clip_encoder=self.clip_encoder,
+                modality_weights=self._multimodal_config.get("weights", {"text": 0.5, "image": 0.3, "audio": 0.2})
+            )
+        return self._multimodal_retriever
+    
+    @property
+    def stt(self):
+        """Lazy load speech-to-text only when needed."""
+        if self._stt is None and self._multimodal_enabled:
+            logger.info("Loading Whisper STT (one-time initialization)...")
+            self._stt = SpeechToText(
+                model_size=self._multimodal_config.get("whisper", {}).get("model_size", "base"),
+                device=self.config.get("hardware", {}).get("device", "cpu")
+            )
+        return self._stt
+    
+    @property
+    def tts(self):
+        """Lazy load text-to-speech only when needed."""
+        if self._tts is None and self._multimodal_enabled:
+            self._tts = TextToSpeech(
+                default_lang=self._multimodal_config.get("tts", {}).get("default_language", "en")
+            )
+        return self._tts
     
     def _init_retriever(self):
         """Initialize hybrid retriever."""
@@ -234,6 +263,7 @@ class TRACETutor:
                     answer=cached.answer,
                     evidence_bundle_ids=cached.evidence_bundle_ids,
                     support_score=cached.support_score,
+                    model_name=self.generator.config.model + "_cached",
                     total_time=0.0,  # Cache hit is instant
                     retrieval_time=0.0,
                     selection_time=0.0,

@@ -56,7 +56,7 @@ def render_multimodal_input() -> Dict:
             result["image_path"] = temp_image.name
             
             # Display preview
-            st.image(uploaded_image, caption="Uploaded Image", use_column_width=True)
+            st.image(uploaded_image, caption="Uploaded Image")
             
             # Text query for image context
             st.markdown("**Optional: Add a question about this image**")
@@ -125,8 +125,7 @@ def render_visual_evidence(evidence_list, clip_encoder=None):
             try:
                 st.image(
                     evidence.figure_path,
-                    caption=evidence.figure_caption or f"Source: Page {evidence.page}",
-                    use_column_width=True
+                    caption=evidence.figure_caption or f"Source: Page {evidence.page}"
                 )
                 
                 # Show metadata
@@ -234,7 +233,7 @@ def render_multimodal_answer_card(answer, show_visual: bool = True, show_audio: 
         for idx, img_path in enumerate(answer.visual_evidence_paths):
             with cols[idx % len(cols)]:
                 if Path(img_path).exists():
-                    st.image(img_path, use_column_width=True)
+                    st.image(img_path)
                     st.caption(f"Evidence {idx + 1}")
     
     # Explanation

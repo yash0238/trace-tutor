@@ -82,6 +82,10 @@ class SemanticCache:
         self.embeddings_matrix: Optional[np.ndarray] = None
         self.cache_keys: list = []
         
+        # Statistics
+        self.hits = 0
+        self.misses = 0
+        
         # Load existing cache
         self._load_cache()
     
@@ -98,9 +102,9 @@ class SemanticCache:
                         self.embeddings_matrix = np.vstack([
                             self.cache[k].embedding for k in self.cache_keys
                         ])
-                print(f"✓ Loaded {len(self.cache)} cached responses")
+                print(f"Loaded {len(self.cache)} cached responses")
             except Exception as e:
-                print(f"⚠️ Error loading cache: {e}")
+                print(f"Warning: Error loading cache: {e}")
                 self.cache = {}
                 self.cache_keys = []
     
@@ -170,11 +174,13 @@ class SemanticCache:
             if best_similarity >= self.similarity_threshold:
                 cache_key = self.cache_keys[valid_indices[best_idx]]
                 cached_response = self.cache[cache_key]
+                self.hits += 1
                 print(f"✓ Cache hit! Similarity: {best_similarity:.3f}")
                 print(f"  Original: {cached_response.question}")
                 print(f"  Current:  {question}")
                 return cached_response
         
+        self.misses += 1
         return None
     
     def put(
@@ -243,15 +249,24 @@ class SemanticCache:
         self.cache = {}
         self.cache_keys = []
         self.embeddings_matrix = None
+        self.hits = 0
+        self.misses = 0
         self._save_cache()
         print("✓ Cache cleared")
     
-    def stats(self) -> Dict[str, Any]:
-        """Get cache statistics."""
+    def get_stats(self) -> Dict[str, Any]:
+        """Get cache statistics with hit/miss tracking."""
         return {
+            'hits': self.hits,
+            'misses': self.misses,
+            'size': len(self.cache),
             'total_cached': len(self.cache),
             'cache_size_mb': sum(
                 len(pickle.dumps(v.to_dict())) for v in self.cache.values()
-            ) / (1024 * 1024),
+            ) / (1024 * 1024) if self.cache else 0.0,
             'similarity_threshold': self.similarity_threshold
         }
+    
+    def stats(self) -> Dict[str, Any]:
+        """Get cache statistics (alias for get_stats)."""
+        return self.get_stats()

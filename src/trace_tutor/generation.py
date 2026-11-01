@@ -12,6 +12,7 @@ from dataclasses import dataclass
 import os
 
 from trace_tutor.schema import Evidence, Query, Answer
+from trace_tutor.mock_generator import MockGenerator
 
 
 logger = logging.getLogger(__name__)
@@ -266,7 +267,9 @@ class GroundedGenerator:
         self.config = config or GenerationConfig()
         
         # Initialize appropriate backend
-        if self.config.provider == "ollama":
+        if self.config.provider == "mock":
+            self.backend = MockGenerator(self.config)
+        elif self.config.provider == "ollama":
             self.backend = OllamaGenerator(self.config)
         elif self.config.provider == "openai":
             self.backend = OpenAIGenerator(self.config)
@@ -274,7 +277,8 @@ class GroundedGenerator:
             # TODO: Implement AnthropicGenerator
             raise NotImplementedError("Anthropic provider not yet implemented")
         else:
-            raise ValueError(f"Unknown provider: {self.config.provider}")
+            logger.warning(f"Unknown provider '{self.config.provider}', using mock generator")
+            self.backend = MockGenerator(self.config)
     
     def generate_answer(
         self,

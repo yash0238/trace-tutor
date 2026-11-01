@@ -32,42 +32,149 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Custom CSS
+# Custom CSS - Child-friendly colorful theme
 st.markdown("""
 <style>
+    /* Main header - Rainbow gradient */
     .main-header {
-        font-size: 2.5rem;
-        font-weight: 700;
-        background: linear-gradient(120deg, #1e3a8a 0%, #3b82f6 100%);
+        font-size: 3rem;
+        font-weight: 800;
+        background: linear-gradient(90deg, #ff6b6b 0%, #4ecdc4 25%, #45b7d1 50%, #96ceb4 75%, #ffeaa7 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
         margin-bottom: 1rem;
+        text-align: center;
+        animation: rainbow 3s ease-in-out infinite;
     }
+    
+    /* Fun subtitle */
+    .subtitle {
+        text-align: center;
+        font-size: 1.2rem;
+        color: #6c5ce7;
+        margin-bottom: 2rem;
+    }
+    
+    /* Colorful tabs */
     .stTabs [data-baseweb="tab-list"] {
-        gap: 8px;
+        gap: 12px;
+        background: linear-gradient(120deg, #f093fb 0%, #f5576c 100%);
+        padding: 10px;
+        border-radius: 15px;
     }
     .stTabs [data-baseweb="tab"] {
-        padding: 12px 24px;
-        background-color: #f1f5f9;
-        border-radius: 8px 8px 0 0;
+        padding: 15px 30px;
+        background-color: white;
+        border-radius: 12px;
+        font-weight: 600;
+        color: #2d3436;
+        transition: all 0.3s ease;
     }
     .stTabs [aria-selected="true"] {
-        background-color: #3b82f6;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        transform: scale(1.05);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+    
+    /* Fun buttons */
+    .stButton>button {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 25px;
+        padding: 15px 30px;
+        font-weight: 600;
+        border: none;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        transition: all 0.3s ease;
+    }
+    .stButton>button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+    }
+    
+    /* Answer cards - Colorful and bubbly */
+    .evidence-card {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        padding: 2rem;
+        border-radius: 20px;
+        border-left: 6px solid #6c5ce7;
+        box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        margin: 1.5rem 0;
+        animation: slideIn 0.5s ease-out;
+    }
+    
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    /* Fun emoji decorations */
+    .emoji-decoration {
+        font-size: 2rem;
+        animation: bounce 2s infinite;
+    }
+    
+    @keyframes bounce {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-10px); }
+    }
+    
+    /* Colorful sidebar */
+    section[data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #ffecd2 0%, #fcb69f 100%);
+    }
+    
+    /* Success/Info boxes - More colorful */
+    .stSuccess {
+        background: linear-gradient(135deg, #52de97 0%, #35b86f 100%);
+        border-radius: 15px;
+        padding: 15px;
         color: white;
     }
-    .evidence-card {
-        background: white;
-        padding: 1.5rem;
-        border-radius: 0.75rem;
-        border-left: 4px solid #3b82f6;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        margin: 1rem 0;
+    
+    .stInfo {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        border-radius: 15px;
+        padding: 15px;
+        color: white;
     }
-    .visual-evidence-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-        gap: 1rem;
-        margin: 1rem 0;
+    
+    .stWarning {
+        background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        border-radius: 15px;
+        padding: 15px;
+        color: #2d3436;
+    }
+    
+    /* Input boxes - Rounded and colorful */
+    .stTextInput>div>div>input, .stTextArea>div>div>textarea {
+        border-radius: 15px;
+        border: 3px solid #a29bfe;
+        padding: 15px;
+        font-size: 1.1rem;
+    }
+    
+    .stTextInput>div>div>input:focus, .stTextArea>div>div>textarea:focus {
+        border-color: #6c5ce7;
+        box-shadow: 0 0 10px rgba(108, 92, 231, 0.3);
+    }
+    
+    /* Make everything more rounded and fun */
+    .stSelectbox>div>div {
+        border-radius: 12px;
+        border: 2px solid #fd79a8;
+    }
+    
+    /* Add playful shadows */
+    .block-container {
+        padding-top: 2rem;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -84,9 +191,9 @@ def load_tutor():
 
 
 def render_header():
-    """Render header."""
-    st.markdown('<h1 class="main-header">🎓 TRACE-Tutor Multimodal</h1>', unsafe_allow_html=True)
-    st.markdown("**Complete AI Learning Assistant** | Text • Image • Audio")
+    """Render fun, child-friendly header."""
+    st.markdown('<h1 class="main-header">🎓✨ TRACE-Tutor - Your Smart Study Buddy! ✨🎓</h1>', unsafe_allow_html=True)
+    st.markdown('<p class="subtitle">🌟 Ask me anything! I can read text, images, and even listen to your voice! 🎤📸</p>', unsafe_allow_html=True)
     st.markdown("---")
 
 
@@ -95,12 +202,14 @@ def render_sidebar(tutor):
     with st.sidebar:
         st.markdown("## ⚙️ Configuration")
         
-        grade = st.selectbox("Grade Level", [1, 2, 3, 4], index=2, key="grade_select")
+        # Available: Math G3-5, Science G6-8
+        grade = st.selectbox("Grade Level", [3, 4, 5, 6, 7, 8], index=3, key="grade_select")  # Default to 6
         
         subject = st.selectbox(
             "Subject",
-            ["Science", "Math", "Environmental Studies", "Social Studies"],
-            key="subject_select"
+            ["Science", "Mathematics"],
+            key="subject_select",
+            index=0  # Default to Science
         )
         
         query_type = st.selectbox(
@@ -156,10 +265,11 @@ def render_multimodal_input():
     }
     
     with tab1:
+        st.markdown("💭 **Type your question here** (you can write as much as you want!)")
         text_query = st.text_area(
             "Type your question",
-            height=120,
-            placeholder="e.g., How does photosynthesis work?",
+            height=200,  # Taller for longer questions
+            placeholder="Ask me anything! You can write long questions with multiple parts.\n\nFor example:\n- I don't understand this equation. Can you explain it simply?\n- Why does this happen?\n- How can I remember this for my exam?\n\nWrite as much as you need!",
             key="text_input"
         )
         result["text_query"] = text_query
@@ -180,11 +290,13 @@ def render_multimodal_input():
             
             col1, col2 = st.columns([1, 1])
             with col1:
-                st.image(uploaded_image, caption="Uploaded Image", use_column_width=True)
+                st.image(uploaded_image, caption="Uploaded Image")
             with col2:
-                image_question = st.text_input(
+                st.markdown("🤔 **Ask about the image:**")
+                image_question = st.text_area(
                     "Question about this image",
-                    placeholder="What does this diagram show?",
+                    height=150,
+                    placeholder="What does this diagram show?\n\nYou can ask detailed questions:\n- Explain this equation\n- How does this process work?\n- What are the parts labeled here?",
                     key="image_text"
                 )
                 if image_question:
@@ -246,7 +358,7 @@ def render_answer_card(answer, config):
         for idx, img_path in enumerate(answer.visual_evidence_paths):
             with cols[idx % len(cols)]:
                 if Path(img_path).exists():
-                    st.image(img_path, use_column_width=True)
+                    st.image(img_path)
                     st.caption(f"Evidence {idx + 1}")
     
     # Text evidence
@@ -368,7 +480,7 @@ def main():
                 "What is the water cycle?",
                 "Explain plant cell parts"
             ],
-            "Math": [
+            "Mathematics": [
                 "How do I add fractions?",
                 "What is multiplication?",
                 "Explain place value"
@@ -379,7 +491,8 @@ def main():
         
         for ex in subject_examples:
             if st.button(ex, key=f"ex_{ex[:20]}", use_container_width=True):
-                st.session_state.text_input = ex
+                # Use query params to avoid session state conflict
+                st.query_params["example"] = ex
                 st.rerun()
         
         st.markdown("---")

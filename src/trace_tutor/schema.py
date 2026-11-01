@@ -138,7 +138,7 @@ class Query(BaseModel):
     
     # Identity
     id: str = Field(..., description="Query identifier")
-    text: str = Field(..., min_length=5, description="Question text")
+    text: str = Field(..., description="Question text")  # No length limit - support long questions
     
     # Multimodal inputs
     image_path: Optional[str] = Field(None, description="Path to uploaded image (for visual queries)")
