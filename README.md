@@ -216,7 +216,7 @@ All NCERT materials used under authorized educational use. See `docs/data_rights
 ```bibtex
 @inproceedings{trace-tutor-2026,
   title={TRACE-Tutor: Role-Constrained Evidence Selection for Curriculum-Grounded Tutoring},
-  author={[Your Name]},
+  author={Thopte, Yashovardhan},
   booktitle={IEEE Transactions on Learning Technologies / AIED 2027},
   year={2026}
 }
@@ -281,7 +281,7 @@ MIT License - see LICENSE file for details.
 
 ## 📧 Contact
 
-For research collaboration or questions: [your-email@example.com]
+For research collaboration or questions: open an issue or reach out on [LinkedIn](https://www.linkedin.com/in/yashovardhan-t-962a9a269/)
 
 ---
 
