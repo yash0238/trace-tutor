@@ -6,6 +6,8 @@ Includes semantic caching for 10-20x speedup on similar questions.
 """
 
 import logging
+import os
+import re
 from pathlib import Path
 from typing import List, Optional, Dict
 import yaml
@@ -96,6 +98,8 @@ class TRACETutor:
         
         # Initialize advanced components
         self.faithfulness_gate = FaithfulnessGate(threshold=0.7)
+        if self.retriever is not None:
+            self.faithfulness_gate.encoder = self.retriever.encoder
         self.dialogue_manager = DialogueManager()
         
         advanced_config = self.config.get("advanced_retrieval", {})
@@ -214,8 +218,10 @@ class TRACETutor:
         
         self.generator = GroundedGenerator(
             config=GenerationConfig(
-                provider=gen_config.get("provider", "ollama"),
-                model=gen_config.get("model", "phi3:3b-mini-instruct"),
+                # Env overrides let the cloud deployment use a hosted model
+                # without changing the research config (local default: ollama/phi3)
+                provider=os.environ.get("LLM_PROVIDER", gen_config.get("provider", "ollama")),
+                model=os.environ.get("LLM_MODEL", gen_config.get("model", "phi3:3b-mini-instruct")),
                 temperature=gen_config.get("temperature", 0.3),
                 max_tokens=gen_config.get("max_tokens", 256),
                 top_p=gen_config.get("top_p", 0.9),
@@ -354,7 +360,11 @@ class TRACETutor:
                 candidates,
                 top_k=rerank_config.get("top_k", 12)
             )
-        
+            floor = rerank_config.get("min_score", -3.0)
+            candidates = [(b, s) for b, s in candidates if s >= floor]
+            if not candidates:
+                return self._fallback_answer(query, "No sufficiently relevant textbook evidence")
+
         # Step 4: PS-Evidence selection
         selection_result = self.selector.select(
             query,
@@ -372,13 +382,206 @@ class TRACETutor:
         answer = self.generator.generate_answer(query, selection_result.selected_bundles)
         answer.total_time = time.time() - total_start
         
-        # Step 6: Verification (if enabled)
-        if self.config.get("verification", {}).get("enabled"):
-            # TODO: Implement verification
-            pass
-        
+        # Step 6: Faithfulness scoring against the selected textbook evidence.
+        # Scores the answer (shown to the user) without replacing it.
+        if self.config.get("faithfulness", {}).get("enabled", True) and answer.status == "answer":
+            result = self.faithfulness_gate.verify(
+                answer.answer, [b.text for b in selection_result.selected_bundles]
+            )
+            answer.support_score = result["support_score"]
+            answer.verified = result["passed"]
+
         return answer
     
+    # ------------------------------------------------------------------
+    # Interactive (streaming) API used by the Streamlit app
+    # ------------------------------------------------------------------
+    def detect_context(self, question: str, top_n: int = 8):
+        """Infer (grade, subject) by searching the whole corpus for the question.
+
+        Far more reliable than keyword lists: the textbook itself says where a
+        topic is taught. Grade = highest grade among the top hits for the
+        winning subject, so the curriculum filter (<= grade) keeps them all.
+        """
+        hits = self.retriever.search_hybrid(question, None, top_k_each=20)[:top_n]
+        if not hits:
+            return 6, "Science", 0.0
+        votes: Dict[str, float] = {}
+        for rank, (b, _) in enumerate(hits):
+            votes[b.subject] = votes.get(b.subject, 0.0) + 1.0 / (rank + 1)
+        subject = max(votes, key=votes.get)
+        confidence = votes[subject] / sum(votes.values())
+        grades = [b.grade for b, _ in hits if b.subject == subject][:5]
+        return max(grades), subject, confidence
+
+    def _select_evidence(self, query: Query):
+        """Retrieval + rerank + selection. Returns (bundles, fallback_reason)."""
+        allowed_ids = self.retriever.filter_by_curriculum(
+            query, allow_prerequisites=self.config.get("prerequisite", {}).get("enabled", True)
+        )
+        if not allowed_ids:
+            return [], "No textbook pages for this grade and subject yet."
+        fusion = self.config.get("retrieval", {}).get("fusion", {})
+        candidates = self.retriever.search_hybrid(
+            query.text, allowed_ids=allowed_ids,
+            top_k_each=fusion.get("top_candidates", 20), rrf_k=fusion.get("k", 60),
+        )
+        if self.reranker:
+            candidates = self.reranker.rerank(
+                query.text, candidates,
+                top_k=self.config.get("retrieval", {}).get("reranker", {}).get("top_k", 12),
+            )
+            # Cross-encoder logits: >0 relevant, ~-7 and below unrelated. Never
+            # hand unrelated text to the LLM - that is how hallucinations start.
+            floor = self.config.get("retrieval", {}).get("reranker", {}).get("min_score", -3.0)
+            candidates = [(b, s) for b, s in candidates if s >= floor]
+            if not candidates:
+                return [], "My textbook pages don't seem to cover that one."
+        sel = self.selector.select(query, candidates)
+        if sel.status != "ok" or not sel.selected_bundles:
+            return [], "I couldn't find the right textbook pages for that."
+        return self._expand_with_neighbors(sel.selected_bundles), None
+
+    _ATOM_ID = re.compile(r"^(.*_p\d+_a)(\d+)$")
+
+    def _expand_with_neighbors(self, bundles: List[Evidence], max_chars: int = 650) -> List[Evidence]:
+        """Small-to-big: retrieve on small paragraphs, answer with their context.
+
+        Extraction splits pages into short fragments (median ~33 words), so a
+        hit like "Let us explore how salt can be separated..." often has its
+        explanation in the next fragment. Add the previous/next fragment from
+        the same page (ids stay the same, so sources still point to the hit).
+        """
+        idx = self.retriever.id_to_idx
+        out, used = [], {b.id for b in bundles}
+        for b in bundles:
+            m = self._ATOM_ID.match(b.id)
+            if not m:
+                out.append(b)
+                continue
+            prefix, n = m.group(1), int(m.group(2))
+            def text_of(k):
+                nid = f"{prefix}{k:02d}"
+                if nid in idx and nid not in used:
+                    used.add(nid)
+                    return " ".join(self.retriever.bundles[idx[nid]].text.split())
+                return ""
+            core = " ".join(b.text.split())
+            after, before = text_of(n + 1), text_of(n - 1)
+            room = max_chars - len(core)
+            if room > 0 and after:
+                core = core + " " + after[:room]
+                room = max_chars - len(core)
+            if room > 40 and before:
+                core = before[-room:].split(" ", 1)[-1] + " " + core
+            out.append(b.model_copy(update={"text": core}) if core != b.text else b)
+        return out
+
+    _SENT_SPLIT = re.compile(r"(?<=[.!])\s+(?=[A-Z0-9\"'(])")
+    _FILLER = ("fig", "activity", "table", "let us", "let's", "you might", "you may have", "similarly",
+               "can you", "find out", "try ", "think", "discuss", "observe")
+    _DEFN = re.compile(r"\b(is|are) (called|known as)\b|\bmeans\b|\bis defined\b|\bis the\b|\bare the\b", re.I)
+
+    def extract_answer(self, question: str, evidence: list, max_sents: int = 3, max_words: int = 90) -> str:
+        """Non-generative answer: the textbook sentences most relevant to the
+        question, quoted verbatim in reading order. No language model involved."""
+        import numpy as np
+        sents = []  # (bundle_idx, sent_idx, text)
+        for bi, b in enumerate(evidence):
+            for si, s in enumerate(self._SENT_SPLIT.split(" ".join(b.text.split()))):
+                s = re.sub(r"\s*\((Fig|Table)\.?\s*[\d.]*\)?\s*$", ".", s.strip()).replace("..", ".")
+                low = s.lower()
+                if (len(s.split()) < 6 or "____" in s or s.endswith("?") or "?" in s[:-1]
+                        or low.startswith(self._FILLER) or len(re.findall(r"\([a-z]\)", s)) >= 2
+                        or re.search(r"\b(\w+)([.,]?)\1\2(?!\w)", low)):  # layout-garbled ("primeprime")
+                    continue
+                sents.append((bi, si, s))
+        if not sents:
+            return " ".join(evidence[0].text.split())[:400]
+        enc = self.retriever.encoder
+        q = enc.encode([question], normalize_embeddings=True)[0]
+        m = enc.encode([s for _, _, s in sents], normalize_embeddings=True)
+        sims = m @ q + np.array([0.08 if self._DEFN.search(s) else 0.0 for _, _, s in sents])
+        order = np.argsort(-sims)
+        best = float(sims[order[0]])
+        picked, words = [], 0
+        for i in order:
+            if len(picked) >= max_sents or (picked and sims[i] < max(0.25, best - 0.15)):
+                break
+            w = len(sents[i][2].split())
+            if picked and words + w > max_words:
+                continue
+            picked.append(int(i)); words += w
+        picked.sort(key=lambda i: (sents[i][0], sents[i][1]))
+        return "📖 **Straight from your textbook:**\n\n" + "\n>\n".join(f"> {sents[i][2]}" for i in picked)
+
+    def ask_stream(self, question: str, grade: int, subject: str, query_type: str = "conceptual",
+                   use_cache: bool = True, extractive: bool = False):
+        """Start answering. Returns a dict with evidence and a text-chunk iterator.
+
+        After consuming ``stream``, call ``finish(result, full_text)`` to score
+        and cache the answer. Cache hits return the full text as one chunk.
+        ``use_cache=False`` for templated follow-ups ("explain simpler", "give an
+        example"): they embed almost identically and would hit each other.
+        """
+        t0 = time.time()
+        if extractive:  # its own cache slot: never mix quoted and generated answers
+            query = Query(id=f"q_{int(t0 * 1000)}", text=question, grade=grade,
+                          subject=subject, query_type=query_type)
+            evidence, reason = self._select_evidence(query)
+            if not evidence:
+                return {"question": question, "grade": grade, "subject": subject, "query_type": query_type,
+                        "evidence": [], "stream": iter([f"🤔 {reason} Try rephrasing, or pick a different grade."]),
+                        "cached": False, "t0": t0, "fallback": True}
+            return {"question": question, "grade": grade, "subject": subject, "query_type": query_type,
+                    "evidence": evidence, "stream": iter([self.extract_answer(question, evidence)]),
+                    "cached": False, "t0": t0, "nocache": True, "extractive": True}
+        cached = self.semantic_cache.get(question, grade, subject, query_type) if use_cache else None
+        if cached:
+            ev = [self.retriever.bundles[self.retriever.id_to_idx[i]]
+                  for i in cached.evidence_bundle_ids if i in self.retriever.id_to_idx]
+            return {"question": question, "grade": grade, "subject": subject, "query_type": query_type,
+                    "evidence": ev, "stream": iter([cached.answer]), "cached": True, "t0": t0,
+                    "support": cached.support_score}
+
+        query = Query(id=f"q_{int(t0 * 1000)}", text=question, grade=grade,
+                      subject=subject, query_type=query_type)
+        evidence, reason = self._select_evidence(query)
+        if not evidence:
+            return {"question": question, "grade": grade, "subject": subject, "query_type": query_type,
+                    "evidence": [], "stream": iter([f"🤔 {reason} Try rephrasing, or pick a different grade."]),
+                    "cached": False, "t0": t0, "fallback": True}
+        backend = self.generator.backend
+        if hasattr(backend, "stream"):
+            stream = backend.stream(question, evidence, grade, query.language)
+        else:
+            text, _ = backend.generate(question=question, evidence=evidence, grade=grade, language=query.language)
+            stream = iter([text])
+        return {"question": question, "grade": grade, "subject": subject, "query_type": query_type,
+                "evidence": evidence, "stream": stream, "cached": False, "t0": t0,
+                "retrieval_time": time.time() - t0, "nocache": not use_cache}
+
+    def finish(self, result: dict, full_text: str) -> dict:
+        """Score the streamed answer against its evidence and cache it."""
+        result["total_time"] = time.time() - result["t0"]
+        if result.get("cached") or result.get("fallback"):
+            result.setdefault("support", 0.0)
+            return result
+        ev = result["evidence"]
+        scored = full_text
+        if result.get("extractive"):  # score the quotes, not the header/markup
+            scored = " ".join(l.lstrip("> ").strip() for l in full_text.splitlines()[1:] if l.strip(" >"))
+        support = self.faithfulness_gate.verify(scored, [b.text for b in ev])["support_score"]
+        result["support"] = support
+        refused = "don't cover that" in full_text or "⚠️" in full_text
+        if not refused and full_text.strip() and not result.get("nocache"):
+            self.semantic_cache.put(
+                question=result["question"], answer=full_text,
+                evidence_bundle_ids=[b.id for b in ev], support_score=support,
+                grade=result["grade"], subject=result["subject"], query_type=result["query_type"],
+            )
+        return result
+
     def ask_multimodal(
         self,
         question: str,

@@ -77,6 +77,15 @@ class HybridRetriever:
         
         logger.info("BM25 index built")
     
+    def _text_hash(self) -> str:
+        """Content fingerprint: re-embed when any bundle text changes, not just ids."""
+        import hashlib
+        h = hashlib.sha1()
+        for b in self.bundles:
+            h.update(b.text.encode("utf-8", "ignore"))
+            h.update(b"\0")
+        return h.hexdigest()
+
     def _build_dense(self, model_name: str):
         """Build dense embedding index with caching."""
         logger.info(f"Building dense index with {model_name}...")
@@ -91,7 +100,7 @@ class HybridRetriever:
                 logger.info(f"Loading cached embeddings from {cache_file}")
                 with open(cache_file, 'rb') as f:
                     cache_data = pickle.load(f)
-                    if cache_data['bundle_ids'] == self.bundle_ids:
+                    if cache_data['bundle_ids'] == self.bundle_ids and cache_data.get('text_hash') == self._text_hash():
                         self.embeddings = cache_data['embeddings']
                         self.encoder = SentenceTransformer(model_name, device=self.device)
                         logger.info("Loaded cached embeddings")
@@ -117,6 +126,7 @@ class HybridRetriever:
             with open(cache_file, 'wb') as f:
                 pickle.dump({
                     'bundle_ids': self.bundle_ids,
+                    'text_hash': self._text_hash(),
                     'embeddings': self.embeddings,
                     'model': model_name
                 }, f)
@@ -131,24 +141,22 @@ class HybridRetriever:
     ) -> List[Tuple[Evidence, float]]:
         """BM25 sparse retrieval."""
         query_tokens = tokenize_simple(query)
-        scores = self.bm25.get_scores(query_tokens)
-        
-        # Filter by allowed IDs
+        scores = np.asarray(self.bm25.get_scores(query_tokens), dtype=float)
+        return self._top_k(scores, allowed_ids, top_k)
+
+    def _top_k(self, scores, allowed_ids: Optional[Set[str]], top_k: int) -> List[Tuple[Evidence, float]]:
+        """Vectorized top-k over the allowed subset (avoids a full Python sort)."""
         if allowed_ids:
-            indices = [i for i, b in enumerate(self.bundles) if b.id in allowed_ids]
+            idx = np.fromiter((self.id_to_idx[i] for i in allowed_ids if i in self.id_to_idx), dtype=np.int64)
         else:
-            indices = list(range(len(self.bundles)))
-        
-        # Sort by score
-        scored = [(i, scores[i]) for i in indices]
-        scored.sort(key=lambda x: -x[1])
-        
-        results = [
-            (self.bundles[idx], float(score))
-            for idx, score in scored[:top_k]
-        ]
-        
-        return results
+            idx = np.arange(len(self.bundles))
+        if idx.size == 0:
+            return []
+        sub = scores[idx]
+        k = min(top_k, idx.size)
+        part = np.argpartition(-sub, k - 1)[:k]
+        part = part[np.argsort(-sub[part], kind="stable")]
+        return [(self.bundles[int(idx[p])], float(sub[p])) for p in part]
     
     def search_dense(
         self,
@@ -166,23 +174,7 @@ class HybridRetriever:
         
         # Compute similarities
         scores = self.embeddings @ query_vec
-        
-        # Filter by allowed IDs
-        if allowed_ids:
-            indices = [i for i, b in enumerate(self.bundles) if b.id in allowed_ids]
-        else:
-            indices = list(range(len(self.bundles)))
-        
-        # Sort by score
-        scored = [(i, scores[i]) for i in indices]
-        scored.sort(key=lambda x: -x[1])
-        
-        results = [
-            (self.bundles[idx], float(score))
-            for idx, score in scored[:top_k]
-        ]
-        
-        return results
+        return self._top_k(scores, allowed_ids, top_k)
     
     def search_hybrid(
         self,

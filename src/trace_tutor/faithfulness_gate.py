@@ -64,13 +64,17 @@ class FaithfulnessGate:
         
         # Combine all evidence
         combined_evidence = " ".join(evidence_list)
-        
+
+        # Semantic support (paraphrase-aware) when an embedding model is attached:
+        # a claim is supported if some textbook sentence means the same thing.
+        semantic = self._semantic_support(claims, combined_evidence)
+
         # Check each claim
         supported = []
         unsupported = []
-        
-        for claim in claims:
-            if self._is_supported(claim, combined_evidence):
+
+        for i, claim in enumerate(claims):
+            if (semantic is not None and semantic[i]) or self._is_supported(claim, combined_evidence):
                 supported.append(claim)
             else:
                 unsupported.append(claim)
@@ -90,6 +94,24 @@ class FaithfulnessGate:
         
         return result
     
+    # Set by TRACETutor to the retriever's SentenceTransformer (already in RAM).
+    encoder = None
+    semantic_threshold = 0.6
+
+    def _semantic_support(self, claims: List[str], evidence: str):
+        if self.encoder is None or not claims:
+            return None
+        ev = [s.strip() for s in re.split(r'(?<=[.!?])\s+|\n+', re.sub(r'[ \t]+', ' ', evidence)) if len(s.strip()) > 15]
+        if not ev:
+            return None
+        try:
+            c = self.encoder.encode(claims, normalize_embeddings=True, convert_to_numpy=True)
+            e = self.encoder.encode(ev, normalize_embeddings=True, convert_to_numpy=True)
+            return list((c @ e.T).max(axis=1) >= self.semantic_threshold)
+        except Exception as exc:
+            logger.warning(f"Semantic support check failed, using heuristic: {exc}")
+            return None
+
     def _decompose_claims(self, answer: str) -> List[str]:
         """
         Decompose answer into atomic claims.

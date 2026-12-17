@@ -103,3 +103,6 @@ temp/
 **/api_keys.json
 **/*_secret*.json
 **/*_key*.txt
+.share_pin
+SHARE_LINK.txt
+data/profiles/

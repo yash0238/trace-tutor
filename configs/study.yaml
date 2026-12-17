@@ -102,7 +102,7 @@ generation:
   provider: "ollama"  # "ollama" | "openai" | "anthropic" | "mock"
   model: "phi3:latest"  # Use phi3 for fast, accurate answers
   temperature: 0.3
-  max_tokens: 200  # Reduced from 256 for faster generation
+  max_tokens: 260  # complete ~120-word answers; prompt asks for brevity
   top_p: 0.9
   
   # API fallback (optional)
@@ -223,7 +223,7 @@ hardware:
 # Semantic caching for 10-20x speedup on similar questions
 cache:
   dir: "data/cache"
-  similarity_threshold: 0.92  # High threshold (0.92-0.95) to avoid false positives
+  similarity_threshold: 0.95  # strict: avoid returning a near-miss question's answer
   max_size: 1000  # Maximum cached responses
   enabled: true
 

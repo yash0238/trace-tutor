@@ -67,47 +67,45 @@ python -m venv .venv
 # Install dependencies
 pip install -r requirements.txt
 
-# Download local model (choose one)
-# Option 1: Ollama (recommended)
-ollama pull phi3:3b-mini-instruct
+# Local models (Ollama): phi3 answers, llama3.2 double-checks quizzes
+ollama pull phi3:latest
+ollama pull llama3.2:3b
 
-# Option 2: Alternative models
-# ollama pull llama3.2:3b-instruct
-# ollama pull qwen2.5:3b-instruct
-
-# Setup NCERT corpus
-python scripts/download_ncert.py --grades 3 4 5 --subject evs
-
-# Build initial evidence bundles
-python scripts/build_corpus.py --config configs/study.yaml
-
-# Build retrieval indices
-python scripts/build_index.py
-
-# Run baseline experiment
-python scripts/run_experiment.py --config configs/baseline.yaml
+# Build the corpus from the chapter PDFs in data/raw
+# (NCERT Maths Grades 3-5 + Science Grades 6-8 -> ~4,200 evidence bundles)
+python scripts/build_corpus_chapters.py
 ```
+
+Optional extras: [Tesseract OCR](https://github.com/UB-Mannheim/tesseract/wiki) for photo
+questions and `openai-whisper` for voice questions.
 
 ## 🎮 Usage
 
-### Interactive Demo
+### Run the app
+
+```bash
+python launch_app.py          # or double-click start_app.bat
+```
+
+Opens http://localhost:8501. Always start through `launch_app.py`: it applies a required
+workaround for a Python 3.13 asyncio crash when torch is loaded (plain `streamlit run` crashes).
+
+To share it from your laptop with a PIN-protected public link (Cloudflare quick tunnel):
+`share_app.bat` — the link works while the laptop is on; stop with `share_app.ps1 -Stop`.
+
+### From Python
 
 ```python
 from trace_tutor import TRACETutor
 
-# Initialize system
-tutor = TRACETutor(config_path="configs/study.yaml")
+tutor = TRACETutor(config_path="configs/study.yaml",
+                   bundles_path="data/bundles/corpus_all.jsonl")
 
-# Ask a question
-response = tutor.ask(
-    question="Why do plants need sunlight?",
-    grade=4,
-    subject="EVS"
-)
+grade, subject, _ = tutor.detect_context("Why do plants need sunlight?")
+response = tutor.ask(question="Why do plants need sunlight?", grade=grade, subject=subject)
 
-print(f"Answer: {response.answer}")
-print(f"Sources: {response.source_ids}")
-print(f"Evidence used: {len(response.evidence_bundles)}")
+print(response.answer)
+print(response.evidence_bundle_ids, response.support_score)
 ```
 
 ### API Mode (Optional)

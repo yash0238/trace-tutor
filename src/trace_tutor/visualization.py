@@ -350,7 +350,7 @@ class TableGenerator:
         lines.append("\\label{tab:comparison}")
         lines.append("\\begin{tabular}{lccc}")
         lines.append("\\toprule")
-        lines.append(f"Metric & {baseline_name} & {proposed_name} & Improvement \\\\"
+        lines.append(f"Metric & {baseline_name} & {proposed_name} & Improvement \\\\")
         lines.append("\\midrule")
         
         for metric in metrics:

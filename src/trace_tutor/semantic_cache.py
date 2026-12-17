@@ -5,6 +5,7 @@ Implements vector-indexed semantic similarity caching to avoid redundant
 retrieval and generation for similar questions.
 """
 
+import logging
 import hashlib
 import json
 import pickle
@@ -40,6 +41,9 @@ class CachedResponse:
         """Create from dictionary."""
         data['embedding'] = np.array(data['embedding'])
         return cls(**data)
+
+
+logger = logging.getLogger(__name__)
 
 
 class SemanticCache:
@@ -102,9 +106,9 @@ class SemanticCache:
                         self.embeddings_matrix = np.vstack([
                             self.cache[k].embedding for k in self.cache_keys
                         ])
-                print(f"Loaded {len(self.cache)} cached responses")
+                logger.info(f"Loaded {len(self.cache)} cached responses")
             except Exception as e:
-                print(f"Warning: Error loading cache: {e}")
+                logger.warning(f"Error loading cache: {e}")
                 self.cache = {}
                 self.cache_keys = []
     
@@ -119,7 +123,7 @@ class SemanticCache:
             with open(cache_file, 'wb') as f:
                 pickle.dump(data, f)
         except Exception as e:
-            print(f"⚠️ Error saving cache: {e}")
+            logger.warning(f"Error saving cache: {e}")
     
     def _get_cache_key(self, question: str, grade: int, subject: str, query_type: str) -> str:
         """Generate unique cache key."""
@@ -175,9 +179,9 @@ class SemanticCache:
                 cache_key = self.cache_keys[valid_indices[best_idx]]
                 cached_response = self.cache[cache_key]
                 self.hits += 1
-                print(f"✓ Cache hit! Similarity: {best_similarity:.3f}")
-                print(f"  Original: {cached_response.question}")
-                print(f"  Current:  {question}")
+                logger.info(f"Cache hit! Similarity: {best_similarity:.3f}")
+                logger.info(f"  Original: {cached_response.question}")
+                logger.info(f"  Current:  {question}")
                 return cached_response
         
         self.misses += 1
@@ -242,7 +246,7 @@ class SemanticCache:
         # Persist to disk
         self._save_cache()
         
-        print(f"✓ Cached response ({len(self.cache)} total)")
+        logger.info(f"Cached response ({len(self.cache)} total)")
     
     def clear(self):
         """Clear all cached responses."""
@@ -252,7 +256,7 @@ class SemanticCache:
         self.hits = 0
         self.misses = 0
         self._save_cache()
-        print("✓ Cache cleared")
+        logger.info("Cache cleared")
     
     def get_stats(self) -> Dict[str, Any]:
         """Get cache statistics with hit/miss tracking."""

@@ -176,7 +176,9 @@ def main():
                 # Build bundles with chapter context
                 chapter_bundles = builder.build_from_pages(
                     pages,
-                    source_id=source_id,
+                    # chapter in the id: every chapter PDF restarts at page 1,
+                    # so "<book>_p005_a00" collided across chapters (3,168 dropped)
+                    source_id=f"{source_id}_ch{chapter_num}",
                     grade=grade,
                     subject=subject,
                     chapter_mapping={i: f"ch{chapter_num}" for i in range(1, len(pages) + 1)}

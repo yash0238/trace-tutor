@@ -158,12 +158,37 @@ class PSEvidenceSelector:
         )
         
         if best_set is None:
-            # Find which roles are missing
+            # Role coverage is a preference, not a reason to refuse: strong
+            # concept evidence beats an empty answer. Fall back to the most
+            # relevant admissible bundles that fit the token budget.
             available_roles = set()
             for bundle, _ in admissible:
                 available_roles.update(bundle.roles)
             unmet = required_roles - available_roles
-            
+            relaxed, tokens = [], 0
+            for bundle, _ in sorted(admissible, key=lambda x: -relevance_scores[x[0].id]):
+                if len(relaxed) >= self.config.max_bundles:
+                    break
+                if tokens + bundle.token_count() > self.config.token_budget and relaxed:
+                    continue
+                relaxed.append(bundle)
+                tokens += bundle.token_count()
+            if relaxed:
+                return SelectionResult(
+                    status="ok",
+                    selected_bundles=relaxed,
+                    unmet_roles=list(unmet),
+                    selection_score=sum(relevance_scores[b.id] for b in relaxed),
+                    metadata={"relaxed_roles": True, "num_admissible": len(admissible),
+                              "total_tokens": tokens},
+                )
+
+        if best_set is None:
+            available_roles = set()
+            for bundle, _ in admissible:
+                available_roles.update(bundle.roles)
+            unmet = required_roles - available_roles
+
             return SelectionResult(
                 status="missing_roles",
                 selected_bundles=[],
@@ -208,24 +233,29 @@ class PSEvidenceSelector:
             if bundle.subject != query.subject:
                 continue
             
+            # Provenance required (checked before admitting; it used to run
+            # after the append and so never excluded anything)
+            if self.config.require_provenance:
+                if not bundle.source_atom_ids or not bundle.source_id:
+                    continue
+
             # Grade constraints
             if bundle.grade == query.grade:
                 admissible.append((bundle, score))
             elif bundle.grade < query.grade:
-                # Check prerequisite licensing
-                if verified_ancestors and bundle.lo_id in verified_ancestors:
-                    # Check mastery gap
-                    mastery = query.mastery.get(bundle.lo_id)
-                    if mastery is not None and mastery < 0.5:
-                        admissible.append((bundle, score))
-                    # Unknown mastery does NOT imply gap (conservative)
+                if verified_ancestors:
+                    # Prerequisite licensing via the verified LO graph
+                    if bundle.lo_id in verified_ancestors:
+                        mastery = query.mastery.get(bundle.lo_id)
+                        # Unknown mastery does NOT imply gap (conservative)
+                        if mastery is not None and mastery < 0.5:
+                            admissible.append((bundle, score))
+                else:
+                    # No LO graph for this query: earlier-grade material is
+                    # in scope (same rule as HybridRetriever.filter_by_curriculum)
+                    admissible.append((bundle, score))
             # Higher grades excluded
-            
-            # Provenance required
-            if self.config.require_provenance:
-                if not bundle.source_atom_ids or not bundle.source_id:
-                    continue
-        
+
         return admissible
     
     def _optimize_set(

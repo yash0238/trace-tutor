@@ -56,6 +56,25 @@ class Generator(Protocol):
         ...
 
 
+# Stop phi3 from echoing the prompt scaffold after its answer
+STOP_SEQUENCES = ["STUDENT'S QUESTION", "TEXTBOOK EXCERPTS", "HOW TO ANSWER", "\n\n\n\n", "<|end|>", "(Note:"]
+
+
+PROMPT_RULES = (
+    "You are a warm, encouraging tutor for school students in India (NCERT textbooks). "
+    "Answer using ONLY the textbook excerpts given below. Never invent facts.\n"
+    "Rules:\n"
+    "- Use simple words for the student's grade; short sentences.\n"
+    "- Start with a direct 1-2 sentence answer.\n"
+    "- Then give at most 3 short bullet points or one everyday example from the excerpts.\n"
+    "- Keep it under 120 words. No preamble like 'Based on the excerpts'.\n"
+    "- No notes, disclaimers or meta-comments.\n"
+    "- If the excerpts do not answer the question, reply exactly: "
+    "\"My textbook pages don't cover that yet - try asking it another way!\" "
+    "Use that sentence ONLY when you give no answer at all."
+)
+
+
 class OllamaGenerator:
     """
     Generator using Ollama for local model inference.
@@ -98,10 +117,12 @@ class OllamaGenerator:
             response = self.client.generate(
                 model=self.config.model,
                 prompt=prompt,
+                keep_alive="30m",  # keep phi3 in RAM between questions
                 options={
                     "temperature": self.config.temperature,
                     "num_predict": self.config.max_tokens,
                     "top_p": self.config.top_p,
+                    "stop": STOP_SEQUENCES,
                 }
             )
             
@@ -129,40 +150,122 @@ class OllamaGenerator:
         grade: int,
         language: str
     ) -> str:
-        """Build evidence-grounded prompt."""
-        prompt_parts = []
-        
-        # System instruction
-        prompt_parts.append(
-            "You are a grade-aligned tutor. Use ONLY the supplied evidence below. "
-            "Do not invent facts, examples, or sources. "
-            "If the evidence is insufficient, say so clearly. "
-            "Answer briefly and appropriately for the grade level."
-        )
-        
-        # Grade context
-        prompt_parts.append(f"\nTarget grade: {grade}")
-        prompt_parts.append(f"Language: {language}")
-        
-        # Evidence
-        prompt_parts.append("\n**Evidence:**")
+        """Build evidence-grounded prompt.
+
+        The rules block is a fixed prefix (identical for every question) so
+        Ollama's prompt cache skips re-reading it; on CPU, prompt reading is
+        the main latency cost (~40 tokens/s).
+        """
+        import re
+        parts = [PROMPT_RULES, "\nTEXTBOOK EXCERPTS:"]
         for idx, bundle in enumerate(evidence, 1):
-            prompt_parts.append(f"\n[Evidence {idx}] (Source: Page {bundle.page})")
-            prompt_parts.append(bundle.text[:400])  # Truncate if very long
-            
+            text = re.sub(r"\s+", " ", bundle.text).strip()[:650]
+            parts.append(f"[{idx}] {text}")
             if bundle.figure_caption:
-                prompt_parts.append(f"[Figure: {bundle.figure_caption}]")
-        
-        # Question
-        prompt_parts.append(f"\n**Question:** {question}")
-        
-        # Output format
-        prompt_parts.append(
-            "\n**Instructions:** Provide a brief answer based only on the evidence above. "
-            "Include one example if helpful. Keep language simple for the grade level."
+                parts.append(f"[Figure: {bundle.figure_caption}]")
+        lang = {"en": "English", "hi": "Hindi"}.get(language, language)
+        parts.append(f"\nSTUDENT'S QUESTION (Grade {grade}): {question}")
+        parts.append(f"\nANSWER (in {lang}, for a Grade {grade} child):")
+        return "\n".join(parts)
+
+    def stream(self, question: str, evidence: List[Evidence], grade: int, language: str = "en"):
+        """Yield answer text chunks as Ollama generates them."""
+        prompt = self._build_prompt(question, evidence, grade, language)
+        try:
+            for chunk in self.client.generate(
+                model=self.config.model,
+                prompt=prompt,
+                stream=True,
+                keep_alive="30m",
+                options={
+                    "temperature": self.config.temperature,
+                    "num_predict": self.config.max_tokens,
+                    "top_p": self.config.top_p,
+                    "stop": STOP_SEQUENCES,
+                },
+            ):
+                yield chunk["response"]
+        except Exception as e:
+            logger.error(f"Ollama streaming failed: {e}")
+            yield f"\n\n⚠️ I couldn't reach my thinking engine (Ollama). Is it running? ({e})"
+
+    def complete(self, prompt: str, *, model: Optional[str] = None, json_mode: bool = False,
+                 temperature: float = 0.3, max_tokens: int = 200) -> str:
+        """One-shot completion (used for quizzes); same signature as GroqGenerator."""
+        kwargs = {"format": "json"} if json_mode else {}
+        r = self.client.generate(model=model or self.config.model, prompt=prompt, keep_alive="30m",
+                                 options={"temperature": temperature, "num_predict": max_tokens}, **kwargs)
+        return r["response"]
+
+
+class GroqGenerator(OllamaGenerator):
+    """Hosted generation through an OpenAI-compatible API (default: Groq free tier).
+
+    Used for cloud deployment where no local Ollama exists. Same prompt and
+    stop rules as the local generator. Configured by environment variables:
+    GROQ_API_KEY (or LLM_API_KEY), LLM_BASE_URL, LLM_MODEL.
+    """
+
+    def __init__(self, config: GenerationConfig):
+        import os
+        self.config = config
+        self.api_key = os.environ.get("GROQ_API_KEY") or os.environ.get("LLM_API_KEY", "")
+        self.base_url = os.environ.get("LLM_BASE_URL", "https://api.groq.com/openai/v1").rstrip("/")
+        if not self.api_key:
+            logger.error("GROQ_API_KEY is not set - hosted generation will fail")
+
+    def _post(self, payload: dict, stream: bool = False):
+        import requests
+        return requests.post(
+            f"{self.base_url}/chat/completions",
+            headers={"Authorization": f"Bearer {self.api_key}"},
+            json=payload, stream=stream, timeout=60,
         )
-        
-        return "\n".join(prompt_parts)
+
+    def complete(self, prompt: str, *, model: Optional[str] = None, json_mode: bool = False,
+                 temperature: float = 0.3, max_tokens: int = 200) -> str:
+        payload = {"model": model or self.config.model, "temperature": temperature,
+                   "max_tokens": max_tokens, "messages": [{"role": "user", "content": prompt}]}
+        if json_mode:
+            payload["response_format"] = {"type": "json_object"}
+        r = self._post(payload)
+        r.raise_for_status()
+        return r.json()["choices"][0]["message"]["content"] or ""
+
+    def generate(self, question, evidence, grade, language="en"):
+        start = time.time()
+        try:
+            text = self.complete(self._build_prompt(question, evidence, grade, language),
+                                 temperature=self.config.temperature, max_tokens=self.config.max_tokens)
+            return text.strip(), {"model": self.config.model, "provider": "groq",
+                                  "generation_time": time.time() - start}
+        except Exception as e:
+            logger.error(f"Hosted generation failed: {e}")
+            return f"[Generation error: {e}]", {"error": str(e)}
+
+    def stream(self, question, evidence, grade, language="en"):
+        import json as _json
+        payload = {
+            "model": self.config.model, "stream": True,
+            "temperature": self.config.temperature, "max_tokens": self.config.max_tokens,
+            "top_p": self.config.top_p, "stop": STOP_SEQUENCES[:4],  # API allows 4
+            "messages": [{"role": "user", "content": self._build_prompt(question, evidence, grade, language)}],
+        }
+        try:
+            with self._post(payload, stream=True) as r:
+                r.raise_for_status()
+                for line in r.iter_lines(decode_unicode=True):
+                    if not line or not line.startswith("data:"):
+                        continue
+                    data = line[5:].strip()
+                    if data == "[DONE]":
+                        break
+                    delta = _json.loads(data)["choices"][0].get("delta", {}).get("content")
+                    if delta:
+                        yield delta
+        except Exception as e:
+            logger.error(f"Hosted streaming failed: {e}")
+            yield f"\n\n⚠️ I couldn't reach my thinking engine right now. Please try again in a minute. ({type(e).__name__})"
 
 
 class OpenAIGenerator:
@@ -271,6 +374,8 @@ class GroundedGenerator:
             self.backend = MockGenerator(self.config)
         elif self.config.provider == "ollama":
             self.backend = OllamaGenerator(self.config)
+        elif self.config.provider == "groq":
+            self.backend = GroqGenerator(self.config)
         elif self.config.provider == "openai":
             self.backend = OpenAIGenerator(self.config)
         elif self.config.provider == "anthropic":

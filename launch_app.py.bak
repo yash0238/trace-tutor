@@ -1,0 +1,27 @@
+"""
+Launcher for TRACE-Tutor that ensures proper paths
+"""
+import sys
+from pathlib import Path
+
+# Add src to path
+src_path = Path(__file__).parent / "src"
+sys.path.insert(0, str(src_path))
+
+print(f"Python path includes: {src_path}")
+
+# Now import and run streamlit
+import subprocess
+import os
+
+os.environ['PYTHONPATH'] = str(src_path)
+
+cmd = [
+    sys.executable, "-m", "streamlit", "run", 
+    str(Path(__file__).parent / "app_smart.py"),
+    "--server.port=8501",
+    "--server.headless=false"
+]
+
+print(f"Running: {' '.join(cmd)}")
+subprocess.run(cmd)

@@ -7,6 +7,7 @@ complete provenance metadata.
 
 import json
 import logging
+import re
 from pathlib import Path
 from typing import List, Dict, Optional, Tuple
 from dataclasses import dataclass
@@ -370,6 +371,33 @@ class BundleBuilder:
         return bundles
 
 
+# word, optional trailing punctuation, then the exact same again: "left,left," / "thethe"
+_DOUBLED = re.compile(r"\b([A-Za-z0-9]{2,}?)([,.;:!?]?)\1\2(?![A-Za-z0-9])")
+
+
+def undouble_bold_text(texts: List[str]) -> List[str]:
+    """Repair NCERT bold text that PDF extraction reads twice ("likelike 1313").
+
+    A token XX becomes X only if X stands alone in the corpus at least 3x as
+    often as XX (keeps real words like "chacha", whose half never stands
+    alone), and the text has >= 2 such tokens (bold runs double several
+    words; a lone match is usually genuine).
+    """
+    from collections import Counter
+    vocab = Counter(w.lower() for t in texts for w in re.findall(r"[A-Za-z0-9]+", t))
+
+    def _ok(m) -> bool:
+        w = m.group(1).lower()
+        return vocab[w] > 0 and vocab[w] >= 3 * vocab[w + w]
+
+    def fix(text: str) -> str:
+        if sum(1 for m in _DOUBLED.finditer(text) if _ok(m)) < 2:
+            return text
+        return _DOUBLED.sub(lambda m: m.group(1) + m.group(2) if _ok(m) else m.group(0), text)
+
+    return [fix(t) for t in texts]
+
+
 def validate_bundles(bundles: List[Evidence]) -> Tuple[List[Evidence], List[str]]:
     """
     Validate evidence bundles and return valid ones + error messages.
@@ -402,14 +430,27 @@ def validate_bundles(bundles: List[Evidence]) -> Tuple[List[Evidence], List[str]
             errors.append(f"Bundle {bundle.id} text too short")
             continue
         
-        # Check figure metadata consistency
+        # A figure without a caption is a metadata gap, not bad text: keep the
+        # bundle's text and drop only the dangling figure reference.
         if bundle.figure_id and not bundle.figure_caption:
-            errors.append(f"Bundle {bundle.id} has figure but no caption")
-            continue
-        
+            bundle = bundle.model_copy(update={"figure_id": None})
+        # Worksheet answer lines ("..........") -> a single blank marker
+        if "...." in bundle.text or "…" in bundle.text:
+            bundle = bundle.model_copy(update={"text": re.sub(r"(?:\.\s*){4,}|…{2,}", " ____ ", bundle.text)})
+
         valid.append(bundle)
-    
-    logger.info(f"Validated {len(valid)}/{len(bundles)} bundles, {len(errors)} errors")
+
+    fixed = undouble_bold_text([b.text for b in valid])
+    valid = [b if t == b.text else b.model_copy(update={"text": t}) for b, t in zip(valid, fixed)]
+
+    from collections import Counter
+    reasons = Counter(
+        "duplicate id" if e.startswith("Duplicate") else e.split(" ", 2)[-1]
+        for e in errors
+    )
+    logger.info(
+        f"Validated {len(valid)}/{len(bundles)} bundles, {len(errors)} dropped: {dict(reasons)}"
+    )
     
     return valid, errors
 
