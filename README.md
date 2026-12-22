@@ -19,6 +19,11 @@ A trustworthy, curriculum-grounded AI tutor for primary education that uses peda
 - **♿ Accessibility**: Simplified text, alt-text, audio scripts
 - **🔒 Privacy-by-Design**: Pseudonymization, minimization, audit logs
 - **📊 Comprehensive Evaluation**: Retrieval, grounding, grade-fit, role coverage metrics
+- **🧠 Cognitive-level testing loop (Brain Check)**: Bloom-level questions (remember → understand → apply → analyse), BKT mastery per concept × level over the prerequisite graph, counter-question on success, textbook explanation + retry on failure, step back to a weak prerequisite (`src/trace_tutor/cognitive/`)
+- **📈 Real data + synthetic students**: BKT fitted on public ASSISTments 2009/2015 data; Bloom-level parameters from skill-difficulty quartiles; BKT simulator vs sequence GAN (WGAN-GP) compared on held-out real data; simulated study of the adaptive loop (`python scripts/run_cognitive_experiments.py` → `reports/cognitive_experiments.md`)
+- **📸🎤 One multimodal input**: text, photo (OCR) and voice (Whisper) merge into one question; 🖼️ answers can be drawn as a concept diagram
+- **🗺️ Learning map & project map**: knowledge graph coloured by each student's mastery; architecture, plan and findings page for demos
+- **📖 Two answer modes**: Explain (LLM writes only from selected evidence, faithfulness-scored) or Textbook-only (verbatim NCERT sentences, no LLM)
 
 ## 🏗️ Architecture
 
@@ -90,8 +95,7 @@ python launch_app.py          # or double-click start_app.bat
 Opens http://localhost:8501. Always start through `launch_app.py`: it applies a required
 workaround for a Python 3.13 asyncio crash when torch is loaded (plain `streamlit run` crashes).
 
-To share it from your laptop with a PIN-protected public link (Cloudflare quick tunnel):
-`share_app.bat` — the link works while the laptop is on; stop with `share_app.ps1 -Stop`.
+Full step-by-step installation on a new computer: see [INSTALL_GUIDE.md](INSTALL_GUIDE.md).
 
 ### From Python
 

@@ -106,3 +106,12 @@ temp/
 .share_pin
 SHARE_LINK.txt
 data/profiles/
+
+# Regenerable corpus-build artifacts (rebuild with scripts/build_corpus_chapters.py)
+data/interim/figures/
+data/interim/tables/
+data/interim/retriever_index.pkl
+data/cache/
+.venv/
+__pycache__/
+*.pyc
