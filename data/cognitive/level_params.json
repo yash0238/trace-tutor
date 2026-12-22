@@ -1,0 +1,37 @@
+{
+  "source": "BKT fits on ASSISTments 2009+2015, skill-difficulty quartiles",
+  "levels": {
+    "remember": {
+      "p_init": 0.9,
+      "p_learn": 0.35,
+      "p_guess": 0.28,
+      "p_slip": 0.08,
+      "mean_correct": 0.864,
+      "skills": 51
+    },
+    "understand": {
+      "p_init": 0.75,
+      "p_learn": 0.25,
+      "p_guess": 0.28,
+      "p_slip": 0.13,
+      "mean_correct": 0.753,
+      "skills": 51
+    },
+    "apply": {
+      "p_init": 0.6,
+      "p_learn": 0.15,
+      "p_guess": 0.28,
+      "p_slip": 0.2,
+      "mean_correct": 0.664,
+      "skills": 50
+    },
+    "analyse": {
+      "p_init": 0.45,
+      "p_learn": 0.1,
+      "p_guess": 0.24,
+      "p_slip": 0.2,
+      "mean_correct": 0.523,
+      "skills": 50
+    }
+  }
+}

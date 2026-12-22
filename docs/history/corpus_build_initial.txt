@@ -1,0 +1,158 @@
+2026-10-23 17:23:02,224 - __main__ - INFO - 
+============================================================
+2026-10-23 17:23:02,226 - __main__ - INFO - Building TRACE-Tutor Corpus from Chapter PDFs
+2026-10-23 17:23:02,227 - __main__ - INFO - ============================================================
+
+2026-10-23 17:23:02,327 - __main__ - INFO - Discovering chapter PDFs...
+2026-10-23 17:23:02,342 - __main__ - INFO - Found 14 chapters in cemm1dd: {'subject': 'Mathematics', 'grade': 3}
+2026-10-23 17:23:02,347 - __main__ - INFO - Found 14 chapters in demm1dd: {'subject': 'Mathematics', 'grade': 4}
+2026-10-23 17:23:02,349 - __main__ - INFO - Found 15 chapters in eemm1dd: {'subject': 'Mathematics', 'grade': 5}
+2026-10-23 17:23:02,352 - __main__ - INFO - Found 12 chapters in fecu1dd: {'subject': 'Science', 'grade': 6}
+2026-10-23 17:23:02,360 - __main__ - INFO - Found 12 chapters in gecu1dd: {'subject': 'Science', 'grade': 7}
+2026-10-23 17:23:02,365 - __main__ - INFO - Found 13 chapters in hecu1dd: {'subject': 'Science', 'grade': 8}
+2026-10-23 17:23:02,366 - __main__ - INFO - 
+Discovered Corpus:
+2026-10-23 17:23:02,366 - __main__ - INFO -   Mathematics Grade 3: 14 chapters
+2026-10-23 17:23:02,366 - __main__ - INFO -   Mathematics Grade 4: 14 chapters
+2026-10-23 17:23:02,366 - __main__ - INFO -   Mathematics Grade 5: 15 chapters
+2026-10-23 17:23:02,367 - __main__ - INFO -   Science Grade 6: 12 chapters
+2026-10-23 17:23:02,370 - __main__ - INFO -   Science Grade 7: 12 chapters
+2026-10-23 17:23:02,370 - __main__ - INFO -   Science Grade 8: 13 chapters
+2026-10-23 17:23:02,370 - __main__ - INFO - Total: 80 chapters
+
+2026-10-23 17:23:02,376 - __main__ - INFO - 
+Processing: Mathematics Grade 3 (14 chapters)
+2026-10-23 17:23:02,377 - __main__ - INFO -   Chapter 1: cemm101.pdf
+2026-10-23 17:23:02,377 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\cemm1dd\cemm1dd\cemm101.pdf
+2026-10-23 17:23:17,392 - trace_tutor.ingestion - INFO - Extracted 8 pages from cemm101.pdf
+2026-10-23 17:23:17,405 - trace_tutor.ingestion - INFO - Built 30 evidence bundles from 8 pages
+2026-10-23 17:23:17,405 - __main__ - INFO -     Created 30 bundles
+2026-10-23 17:23:17,405 - __main__ - INFO -   Chapter 2: cemm102.pdf
+2026-10-23 17:23:17,405 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\cemm1dd\cemm1dd\cemm102.pdf
+2026-10-23 17:23:28,898 - trace_tutor.ingestion - INFO - Extracted 7 pages from cemm102.pdf
+2026-10-23 17:23:28,909 - trace_tutor.ingestion - INFO - Built 23 evidence bundles from 7 pages
+2026-10-23 17:23:28,909 - __main__ - INFO -     Created 23 bundles
+2026-10-23 17:23:28,910 - __main__ - INFO -   Chapter 3: cemm103.pdf
+2026-10-23 17:23:28,910 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\cemm1dd\cemm1dd\cemm103.pdf
+2026-10-23 17:23:39,972 - trace_tutor.ingestion - INFO - Extracted 13 pages from cemm103.pdf
+2026-10-23 17:23:39,975 - trace_tutor.ingestion - INFO - Built 45 evidence bundles from 13 pages
+2026-10-23 17:23:39,975 - __main__ - INFO -     Created 45 bundles
+2026-10-23 17:23:39,975 - __main__ - INFO -   Chapter 4: cemm104.pdf
+2026-10-23 17:23:39,975 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\cemm1dd\cemm1dd\cemm104.pdf
+2026-10-23 17:23:52,311 - trace_tutor.ingestion - INFO - Extracted 15 pages from cemm104.pdf
+2026-10-23 17:23:52,316 - trace_tutor.ingestion - INFO - Built 65 evidence bundles from 15 pages
+2026-10-23 17:23:52,316 - __main__ - INFO -     Created 65 bundles
+2026-10-23 17:23:52,316 - __main__ - INFO -   Chapter 5: cemm105.pdf
+2026-10-23 17:23:52,316 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\cemm1dd\cemm1dd\cemm105.pdf
+2026-10-23 17:24:06,647 - trace_tutor.ingestion - INFO - Extracted 20 pages from cemm105.pdf
+2026-10-23 17:24:06,656 - trace_tutor.ingestion - INFO - Built 73 evidence bundles from 20 pages
+2026-10-23 17:24:06,656 - __main__ - INFO -     Created 73 bundles
+2026-10-23 17:24:06,656 - __main__ - INFO -   Chapter 6: cemm106.pdf
+2026-10-23 17:24:06,656 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\cemm1dd\cemm1dd\cemm106.pdf
+2026-10-23 17:24:20,304 - trace_tutor.ingestion - INFO - Extracted 18 pages from cemm106.pdf
+2026-10-23 17:24:20,310 - trace_tutor.ingestion - INFO - Built 74 evidence bundles from 18 pages
+2026-10-23 17:24:20,310 - __main__ - INFO -     Created 74 bundles
+2026-10-23 17:24:20,311 - __main__ - INFO -   Chapter 7: cemm107.pdf
+2026-10-23 17:24:20,311 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\cemm1dd\cemm1dd\cemm107.pdf
+2026-10-23 17:24:36,516 - trace_tutor.ingestion - INFO - Extracted 25 pages from cemm107.pdf
+2026-10-23 17:24:36,529 - trace_tutor.ingestion - INFO - Built 110 evidence bundles from 25 pages
+2026-10-23 17:24:36,529 - __main__ - INFO -     Created 110 bundles
+2026-10-23 17:24:36,529 - __main__ - INFO -   Chapter 8: cemm108.pdf
+2026-10-23 17:24:36,530 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\cemm1dd\cemm1dd\cemm108.pdf
+2026-10-23 17:24:44,991 - trace_tutor.ingestion - INFO - Extracted 10 pages from cemm108.pdf
+2026-10-23 17:24:45,008 - trace_tutor.ingestion - INFO - Built 44 evidence bundles from 10 pages
+2026-10-23 17:24:45,008 - __main__ - INFO -     Created 44 bundles
+2026-10-23 17:24:45,009 - __main__ - INFO -   Chapter 9: cemm109.pdf
+2026-10-23 17:24:45,009 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\cemm1dd\cemm1dd\cemm109.pdf
+2026-10-23 17:24:55,033 - trace_tutor.ingestion - INFO - Extracted 11 pages from cemm109.pdf
+2026-10-23 17:24:55,039 - trace_tutor.ingestion - INFO - Built 51 evidence bundles from 11 pages
+2026-10-23 17:24:55,039 - __main__ - INFO -     Created 51 bundles
+2026-10-23 17:24:55,039 - __main__ - INFO -   Chapter 10: cemm110.pdf
+2026-10-23 17:24:55,039 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\cemm1dd\cemm1dd\cemm110.pdf
+2026-10-23 17:25:03,949 - trace_tutor.ingestion - INFO - Extracted 11 pages from cemm110.pdf
+2026-10-23 17:25:03,958 - trace_tutor.ingestion - INFO - Built 34 evidence bundles from 11 pages
+2026-10-23 17:25:03,958 - __main__ - INFO -     Created 34 bundles
+2026-10-23 17:25:03,958 - __main__ - INFO -   Chapter 11: cemm111.pdf
+2026-10-23 17:25:03,959 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\cemm1dd\cemm1dd\cemm111.pdf
+2026-10-23 17:25:15,074 - trace_tutor.ingestion - INFO - Extracted 11 pages from cemm111.pdf
+2026-10-23 17:25:15,082 - trace_tutor.ingestion - INFO - Built 50 evidence bundles from 11 pages
+2026-10-23 17:25:15,082 - __main__ - INFO -     Created 50 bundles
+2026-10-23 17:25:15,085 - __main__ - INFO -   Chapter 12: cemm112.pdf
+2026-10-23 17:25:15,085 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\cemm1dd\cemm1dd\cemm112.pdf
+2026-10-23 17:25:31,874 - trace_tutor.ingestion - INFO - Extracted 15 pages from cemm112.pdf
+2026-10-23 17:25:31,887 - trace_tutor.ingestion - INFO - Built 55 evidence bundles from 15 pages
+2026-10-23 17:25:31,888 - __main__ - INFO -     Created 55 bundles
+2026-10-23 17:25:31,888 - __main__ - INFO -   Chapter 13: cemm113.pdf
+2026-10-23 17:25:31,888 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\cemm1dd\cemm1dd\cemm113.pdf
+2026-10-23 17:25:46,574 - trace_tutor.ingestion - INFO - Extracted 12 pages from cemm113.pdf
+2026-10-23 17:25:46,581 - trace_tutor.ingestion - INFO - Built 35 evidence bundles from 12 pages
+2026-10-23 17:25:46,581 - __main__ - INFO -     Created 35 bundles
+2026-10-23 17:25:46,581 - __main__ - INFO -   Chapter 14: cemm114.pdf
+2026-10-23 17:25:46,582 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\cemm1dd\cemm1dd\cemm114.pdf
+2026-10-23 17:26:25,678 - trace_tutor.ingestion - INFO - Extracted 32 pages from cemm114.pdf
+2026-10-23 17:26:25,686 - trace_tutor.ingestion - INFO - Built 65 evidence bundles from 32 pages
+2026-10-23 17:26:25,686 - __main__ - INFO -     Created 65 bundles
+2026-10-23 17:26:25,687 - __main__ - INFO - 
+Processing: Mathematics Grade 4 (14 chapters)
+2026-10-23 17:26:25,687 - __main__ - INFO -   Chapter 1: demm101.pdf
+2026-10-23 17:26:25,687 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\demm1dd\demm101.pdf
+2026-10-23 17:26:51,691 - trace_tutor.ingestion - INFO - Extracted 23 pages from demm101.pdf
+2026-10-23 17:26:51,697 - trace_tutor.ingestion - INFO - Built 77 evidence bundles from 23 pages
+2026-10-23 17:26:51,697 - __main__ - INFO -     Created 77 bundles
+2026-10-23 17:26:51,697 - __main__ - INFO -   Chapter 2: demm102.pdf
+2026-10-23 17:26:51,697 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\demm1dd\demm102.pdf
+2026-10-23 17:27:01,171 - trace_tutor.ingestion - INFO - Extracted 10 pages from demm102.pdf
+2026-10-23 17:27:01,176 - trace_tutor.ingestion - INFO - Built 32 evidence bundles from 10 pages
+2026-10-23 17:27:01,176 - __main__ - INFO -     Created 32 bundles
+2026-10-23 17:27:01,176 - __main__ - INFO -   Chapter 3: demm103.pdf
+2026-10-23 17:27:01,176 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\demm1dd\demm103.pdf
+2026-10-23 17:27:05,301 - trace_tutor.ingestion - INFO - Extracted 5 pages from demm103.pdf
+2026-10-23 17:27:05,308 - trace_tutor.ingestion - INFO - Built 20 evidence bundles from 5 pages
+2026-10-23 17:27:05,309 - __main__ - INFO -     Created 20 bundles
+2026-10-23 17:27:05,309 - __main__ - INFO -   Chapter 4: demm104.pdf
+2026-10-23 17:27:05,309 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\demm1dd\demm104.pdf
+2026-10-23 17:27:21,283 - trace_tutor.ingestion - INFO - Extracted 23 pages from demm104.pdf
+2026-10-23 17:27:21,289 - trace_tutor.ingestion - INFO - Built 92 evidence bundles from 23 pages
+2026-10-23 17:27:21,289 - __main__ - INFO -     Created 92 bundles
+2026-10-23 17:27:21,289 - __main__ - INFO -   Chapter 5: demm105.pdf
+2026-10-23 17:27:21,290 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\demm1dd\demm105.pdf
+2026-10-23 17:27:46,967 - trace_tutor.ingestion - INFO - Extracted 18 pages from demm105.pdf
+2026-10-23 17:27:46,978 - trace_tutor.ingestion - INFO - Built 65 evidence bundles from 18 pages
+2026-10-23 17:27:46,978 - __main__ - INFO -     Created 65 bundles
+2026-10-23 17:27:46,978 - __main__ - INFO -   Chapter 6: demm106.pdf
+2026-10-23 17:27:46,979 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\demm1dd\demm106.pdf
+2026-10-23 17:27:59,551 - trace_tutor.ingestion - INFO - Extracted 15 pages from demm106.pdf
+2026-10-23 17:27:59,557 - trace_tutor.ingestion - INFO - Built 49 evidence bundles from 15 pages
+2026-10-23 17:27:59,557 - __main__ - INFO -     Created 49 bundles
+2026-10-23 17:27:59,557 - __main__ - INFO -   Chapter 7: demm107.pdf
+2026-10-23 17:27:59,557 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\demm1dd\demm107.pdf
+2026-10-23 17:28:17,964 - trace_tutor.ingestion - INFO - Extracted 20 pages from demm107.pdf
+2026-10-23 17:28:17,970 - trace_tutor.ingestion - INFO - Built 77 evidence bundles from 20 pages
+2026-10-23 17:28:17,970 - __main__ - INFO -     Created 77 bundles
+2026-10-23 17:28:17,970 - __main__ - INFO -   Chapter 8: demm108.pdf
+2026-10-23 17:28:17,970 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\demm1dd\demm108.pdf
+2026-10-23 17:28:33,277 - trace_tutor.ingestion - INFO - Extracted 13 pages from demm108.pdf
+2026-10-23 17:28:33,286 - trace_tutor.ingestion - INFO - Built 50 evidence bundles from 13 pages
+2026-10-23 17:28:33,286 - __main__ - INFO -     Created 50 bundles
+2026-10-23 17:28:33,287 - __main__ - INFO -   Chapter 9: demm109.pdf
+2026-10-23 17:28:33,287 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\demm1dd\demm109.pdf
+2026-10-23 17:28:52,737 - trace_tutor.ingestion - INFO - Extracted 21 pages from demm109.pdf
+2026-10-23 17:28:52,767 - trace_tutor.ingestion - INFO - Built 117 evidence bundles from 21 pages
+2026-10-23 17:28:52,767 - __main__ - INFO -     Created 117 bundles
+2026-10-23 17:28:52,768 - __main__ - INFO -   Chapter 10: demm110.pdf
+2026-10-23 17:28:52,768 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\demm1dd\demm110.pdf
+2026-10-23 17:29:06,167 - trace_tutor.ingestion - INFO - Extracted 15 pages from demm110.pdf
+2026-10-23 17:29:06,175 - trace_tutor.ingestion - INFO - Built 56 evidence bundles from 15 pages
+2026-10-23 17:29:06,175 - __main__ - INFO -     Created 56 bundles
+2026-10-23 17:29:06,175 - __main__ - INFO -   Chapter 11: demm111.pdf
+2026-10-23 17:29:06,175 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\demm1dd\demm111.pdf
+2026-10-23 17:29:20,076 - trace_tutor.ingestion - INFO - Extracted 11 pages from demm111.pdf
+2026-10-23 17:29:20,088 - trace_tutor.ingestion - INFO - Built 37 evidence bundles from 11 pages
+2026-10-23 17:29:20,088 - __main__ - INFO -     Created 37 bundles
+2026-10-23 17:29:20,088 - __main__ - INFO -   Chapter 12: demm112.pdf
+2026-10-23 17:29:20,088 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\demm1dd\demm112.pdf
+2026-10-23 17:29:29,746 - trace_tutor.ingestion - INFO - Extracted 9 pages from demm112.pdf
+2026-10-23 17:29:29,753 - trace_tutor.ingestion - INFO - Built 34 evidence bundles from 9 pages
+2026-10-23 17:29:29,753 - __main__ - INFO -     Created 34 bundles
+2026-10-23 17:29:29,753 - __main__ - INFO -   Chapter 13: demm113.pdf
+2026-10-23 17:29:29,753 - trace_tutor.ingestion - INFO - Extracting PDF: data\raw\demm1dd\demm113.pdf

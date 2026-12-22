@@ -1,0 +1,8 @@
+{"note": "Local answer-model benchmark, 16 in-syllabus + 3 out-of-syllabus questions, app pipeline, CPU laptop (2026-12-01)",
+ "models": [
+  {"model": "phi3 (3.8B)", "correct": 16, "of": 16, "declined_oos": 3, "issue": "chosen for local use"},
+  {"model": "llama3.2 (3B)", "correct": 15, "of": 16, "declined_oos": 3, "issue": "one unsafe answer (salt/filter)"},
+  {"model": "qwen2.5 (3B)", "correct": 7, "of": 16, "declined_oos": 3, "issue": "frequent off-evidence answers"}],
+ "phi3_latency": {"median_first_word_s": 15.9, "median_total_s": 29.0},
+ "other": {"subject_detection": "16/16", "textbook_backed": "13/16", "ui_tests": "27/27 passed", "ocr": "exact", "whisper": "exact",
+           "corpus_bundles": 4206}}

@@ -255,7 +255,7 @@ def main():
     logger.info("✅ Corpus building complete!")
     logger.info("\nNext steps:")
     logger.info("  1. python scripts/build_index.py")
-    logger.info("  2. python app.py  # Launch dashboard")
+    logger.info("  2. python launch_app.py  # Launch the app")
 
 
 def create_enhanced_graph():

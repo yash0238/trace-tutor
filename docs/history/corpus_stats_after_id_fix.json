@@ -1,0 +1,39 @@
+{
+  "total_bundles": 4206,
+  "by_grade": {
+    "3": 754,
+    "4": 831,
+    "5": 783,
+    "6": 642,
+    "7": 513,
+    "8": 683
+  },
+  "by_subject": {
+    "Mathematics": 2368,
+    "Science": 1838
+  },
+  "by_role": {
+    "concept": 2927,
+    "example": 519,
+    "exercise": 1116
+  },
+  "by_chapter": {
+    "ch1": 204,
+    "ch2": 287,
+    "ch3": 290,
+    "ch4": 359,
+    "ch5": 349,
+    "ch6": 377,
+    "ch7": 376,
+    "ch8": 329,
+    "ch9": 408,
+    "ch10": 273,
+    "ch11": 284,
+    "ch12": 289,
+    "ch13": 211,
+    "ch14": 134,
+    "ch15": 36
+  },
+  "validation_errors": 0,
+  "source_chapters": 80
+}

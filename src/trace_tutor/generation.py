@@ -75,7 +75,24 @@ PROMPT_RULES = (
 )
 
 
+PROMPT_RULES_RICH = (
+    "You are an excellent, warm science and maths teacher for Indian school students (NCERT). "
+    "Teach using ONLY the facts in the textbook excerpts below - connect and explain them, "
+    "but never add facts that are not in them.\n"
+    "Write the answer in this layout (markdown, do NOT number the parts):\n"
+    "- First line: a direct answer in one or two sentences, with the key term in **bold**.\n"
+    "- Then **Why / how:** explain the idea step by step in 2-4 short bullets, simple words for the grade.\n"
+    "- Then **Example:** one everyday example a child in India would recognise (from the excerpts, or a "
+    "simple real-life case that illustrates exactly what the excerpts say).\n"
+    "- Then **Remember:** one short line the student can memorise.\n"
+    "Keep it under 170 words. No preamble, notes or disclaimers. Do not mention 'excerpts'.\n"
+    "If the excerpts do not answer the question, reply exactly: "
+    "\"My textbook pages don't cover that yet - try asking it another way!\""
+)
+
+
 class OllamaGenerator:
+    RULES = PROMPT_RULES  # small local models follow the short rule set best
     """
     Generator using Ollama for local model inference.
     
@@ -157,7 +174,7 @@ class OllamaGenerator:
         the main latency cost (~40 tokens/s).
         """
         import re
-        parts = [PROMPT_RULES, "\nTEXTBOOK EXCERPTS:"]
+        parts = [self.RULES, "\nTEXTBOOK EXCERPTS:"]
         for idx, bundle in enumerate(evidence, 1):
             text = re.sub(r"\s+", " ", bundle.text).strip()[:650]
             parts.append(f"[{idx}] {text}")
@@ -204,7 +221,9 @@ class GroqGenerator(OllamaGenerator):
     Used for cloud deployment where no local Ollama exists. Same prompt and
     stop rules as the local generator. Configured by environment variables:
     GROQ_API_KEY (or LLM_API_KEY), LLM_BASE_URL, LLM_MODEL.
+    Larger hosted models get the richer teaching structure.
     """
+    RULES = PROMPT_RULES_RICH
 
     def __init__(self, config: GenerationConfig):
         import os
@@ -214,13 +233,44 @@ class GroqGenerator(OllamaGenerator):
         if not self.api_key:
             logger.error("GROQ_API_KEY is not set - hosted generation will fail")
 
+    # Free tiers cap each model's requests per day, so keep a fallback chain:
+    # LLM_MODEL first, then LLM_FALLBACK_MODELS (comma-separated). A model that
+    # answers 429 is skipped until its retry-after time has passed.
+    _cooldown: dict = {}
+
+    def _chain(self, first: Optional[str] = None) -> list:
+        import os
+        fb = os.environ.get("LLM_FALLBACK_MODELS", "openai/gpt-oss-120b,openai/gpt-oss-20b")
+        chain = [first or self.config.model] + [m.strip() for m in fb.split(",") if m.strip()]
+        seen, out = set(), []
+        for m in chain:
+            if m not in seen and self._cooldown.get(m, 0) <= time.time():
+                seen.add(m)
+                out.append(m)
+        return out or [first or self.config.model]
+
+    @staticmethod
+    def _adapt(payload: dict) -> dict:
+        """gpt-oss models reason before answering: keep reasoning short and leave room for the answer."""
+        if "gpt-oss" in payload["model"]:
+            payload = dict(payload, reasoning_effort="low", max_tokens=payload["max_tokens"] + 700)
+            payload.pop("stop", None)
+        return payload
+
     def _post(self, payload: dict, stream: bool = False):
+        """POST with model fallback on rate limits. Returns the first non-429 response."""
         import requests
-        return requests.post(
-            f"{self.base_url}/chat/completions",
-            headers={"Authorization": f"Bearer {self.api_key}"},
-            json=payload, stream=stream, timeout=60,
-        )
+        r = None
+        for m in self._chain(payload.get("model")):
+            r = requests.post(f"{self.base_url}/chat/completions",
+                              headers={"Authorization": f"Bearer {self.api_key}"},
+                              json=self._adapt(dict(payload, model=m)), stream=stream, timeout=90)
+            if r.status_code != 429:
+                return r
+            wait = float(r.headers.get("retry-after", 60) or 60)
+            self._cooldown[m] = time.time() + wait
+            logger.warning(f"{m} rate-limited for {wait:.0f}s - trying next model")
+        return r
 
     def complete(self, prompt: str, *, model: Optional[str] = None, json_mode: bool = False,
                  temperature: float = 0.3, max_tokens: int = 200) -> str:
@@ -236,7 +286,7 @@ class GroqGenerator(OllamaGenerator):
         start = time.time()
         try:
             text = self.complete(self._build_prompt(question, evidence, grade, language),
-                                 temperature=self.config.temperature, max_tokens=self.config.max_tokens)
+                                 temperature=self.config.temperature, max_tokens=max(self.config.max_tokens, 450))
             return text.strip(), {"model": self.config.model, "provider": "groq",
                                   "generation_time": time.time() - start}
         except Exception as e:
@@ -247,13 +297,14 @@ class GroqGenerator(OllamaGenerator):
         import json as _json
         payload = {
             "model": self.config.model, "stream": True,
-            "temperature": self.config.temperature, "max_tokens": self.config.max_tokens,
+            "temperature": self.config.temperature, "max_tokens": max(self.config.max_tokens, 450),
             "top_p": self.config.top_p, "stop": STOP_SEQUENCES[:4],  # API allows 4
             "messages": [{"role": "user", "content": self._build_prompt(question, evidence, grade, language)}],
         }
         try:
             with self._post(payload, stream=True) as r:
                 r.raise_for_status()
+                r.encoding = "utf-8"  # SSE has no charset header
                 for line in r.iter_lines(decode_unicode=True):
                     if not line or not line.startswith("data:"):
                         continue
@@ -265,7 +316,10 @@ class GroqGenerator(OllamaGenerator):
                         yield delta
         except Exception as e:
             logger.error(f"Hosted streaming failed: {e}")
-            yield f"\n\n⚠️ I couldn't reach my thinking engine right now. Please try again in a minute. ({type(e).__name__})"
+            yield ENGINE_DOWN + f" ({type(e).__name__})"
+
+
+ENGINE_DOWN = "\n\n⚠️ I couldn't reach my thinking engine right now."
 
 
 class OpenAIGenerator:
