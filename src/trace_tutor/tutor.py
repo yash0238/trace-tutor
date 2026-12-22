@@ -5,11 +5,14 @@ Orchestrates the complete pipeline: retrieval → selection → generation → v
 Includes semantic caching for 10-20x speedup on similar questions.
 """
 
+import json
 import logging
 import os
 import re
 from pathlib import Path
 from typing import List, Optional, Dict
+
+_REPO = Path(__file__).resolve().parents[2]
 import yaml
 import time
 
@@ -421,6 +424,10 @@ class TRACETutor:
         )
         if not allowed_ids:
             return [], "No textbook pages for this grade and subject yet."
+        chapter = getattr(query, "chapter_id", None)
+        if chapter and str(chapter).startswith("ncert_"):  # student picked a chapter (clarify buttons)
+            only = {i for i in allowed_ids if self.retriever.bundles[self.retriever.id_to_idx[i]].source_id == chapter}
+            allowed_ids = only or allowed_ids
         fusion = self.config.get("retrieval", {}).get("fusion", {})
         candidates = self.retriever.search_hybrid(
             query.text, allowed_ids=allowed_ids,
@@ -437,10 +444,71 @@ class TRACETutor:
             candidates = [(b, s) for b, s in candidates if s >= floor]
             if not candidates:
                 return [], "My textbook pages don't seem to cover that one."
+            candidates = self._post_rerank(query.text, candidates)
         sel = self.selector.select(query, candidates)
         if sel.status != "ok" or not sel.selected_bundles:
             return [], "I couldn't find the right textbook pages for that."
         return self._expand_with_neighbors(sel.selected_bundles), None
+
+    # ------------------------------------------------------------------
+    # Optional research stages (off unless switched on): KG rerank, MMR,
+    # conformal routing. Off = the original pipeline, unchanged.
+    # ------------------------------------------------------------------
+    def feature(self, name: str) -> bool:
+        flags = getattr(self, "flags", None) or {}
+        if name in flags:
+            return bool(flags[name])
+        return bool(self.config.get("retrieval", {}).get(name, {}).get("enabled", False))
+
+    @property
+    def kg(self):
+        if not hasattr(self, "_kg"):
+            from .rerank_plus import CorpusKG
+            path = Path(self.config.get("retrieval", {}).get("kg", {}).get("path", "data/kg/corpus_kg.json"))
+            path = path if path.is_absolute() else _REPO / path
+            self._kg = CorpusKG.load(path) if path.exists() else None
+        return self._kg
+
+    @property
+    def router(self):
+        if not hasattr(self, "_router"):
+            from .conformal import MondrianRouter
+            path = Path(self.config.get("retrieval", {}).get("conformal", {}).get("path", "data/conformal/router.json"))
+            path = path if path.is_absolute() else _REPO / path
+            self._router = MondrianRouter.load(path) if path.exists() else None
+        return self._router
+
+    @property
+    def chapter_titles(self) -> Dict[str, str]:
+        if not hasattr(self, "_titles"):
+            p = _REPO / "data/chapters.json"
+            self._titles = {k: v.get("title", k) for k, v in json.loads(p.read_text(encoding="utf-8")).items()} if p.exists() else {}
+        return self._titles
+
+    def _post_rerank(self, text: str, candidates):
+        rc = self.config.get("retrieval", {})
+        if self.feature("kg") and self.kg is not None:
+            w = rc.get("kg", {})
+            candidates = self.kg.rerank(text, candidates, w.get("alpha", 0.4), w.get("beta", 0.35), w.get("gamma", 0.25))
+        if self.feature("mmr"):
+            from .rerank_plus import mmr
+            R = self.retriever
+            candidates = mmr(candidates, lambda b: R.embeddings[R.id_to_idx[b.id]], rc.get("mmr", {}).get("lambda", 0.7))
+        return candidates
+
+    def route_question(self, question: str, grade: int, subject: str) -> Optional[dict]:
+        """Conformal routing: {'action': answer|clarify|broad|refuse, 'options': [(source_id, title, p)]}."""
+        if self.router is None or self.reranker is None:
+            return None
+        q = Query(id="route", text=question, grade=grade, subject=subject)
+        allowed = self.retriever.filter_by_curriculum(q, allow_prerequisites=True)
+        if not allowed:
+            return None
+        cands = self.reranker.rerank(question, self.retriever.search_hybrid(question, allowed, 20, 60), top_k=12)
+        universe = sorted({self.retriever.bundles[self.retriever.id_to_idx[i]].source_id for i in allowed})
+        r = self.router.route(cands, grade, universe)
+        r["options"] = [(c, self.chapter_titles.get(c, c), r["probs"].get(c, 0.0)) for c in r["set"]]
+        return r
 
     _ATOM_ID = re.compile(r"^(.*_p\d+_a)(\d+)$")
 
@@ -516,7 +584,7 @@ class TRACETutor:
         return "📖 **Straight from your textbook:**\n\n" + "\n>\n".join(f"> {sents[i][2]}" for i in picked)
 
     def ask_stream(self, question: str, grade: int, subject: str, query_type: str = "conceptual",
-                   use_cache: bool = True, extractive: bool = False):
+                   use_cache: bool = True, extractive: bool = False, chapter: Optional[str] = None):
         """Start answering. Returns a dict with evidence and a text-chunk iterator.
 
         After consuming ``stream``, call ``finish(result, full_text)`` to score
@@ -525,9 +593,11 @@ class TRACETutor:
         example"): they embed almost identically and would hit each other.
         """
         t0 = time.time()
+        if chapter:  # chapter-restricted answers must not hit / pollute the shared cache
+            use_cache = False
         if extractive:  # its own cache slot: never mix quoted and generated answers
             query = Query(id=f"q_{int(t0 * 1000)}", text=question, grade=grade,
-                          subject=subject, query_type=query_type)
+                          subject=subject, query_type=query_type, chapter_id=chapter)
             evidence, reason = self._select_evidence(query)
             if not evidence:
                 return {"question": question, "grade": grade, "subject": subject, "query_type": query_type,
@@ -545,7 +615,7 @@ class TRACETutor:
                     "support": cached.support_score}
 
         query = Query(id=f"q_{int(t0 * 1000)}", text=question, grade=grade,
-                      subject=subject, query_type=query_type)
+                      subject=subject, query_type=query_type, chapter_id=chapter)
         evidence, reason = self._select_evidence(query)
         if not evidence:
             return {"question": question, "grade": grade, "subject": subject, "query_type": query_type,
@@ -718,8 +788,6 @@ class TRACETutor:
             return None
         
         return self.tts.synthesize_answer(answer_text, grade=grade, lang=language)
-        
-        return answer
     
     def _fallback_answer(self, query: Query, reason: str) -> Answer:
         """Create fallback answer when pipeline cannot produce result."""

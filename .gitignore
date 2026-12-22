@@ -115,3 +115,6 @@ data/cache/
 .venv/
 __pycache__/
 *.pyc
+# Textbook figure images (NCERT, local research use only; rebuild: scripts/extract_figures.py)
+data/figures/*/
+data/research/retrieval_rows.json

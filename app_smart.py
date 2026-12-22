@@ -491,6 +491,33 @@ def sidebar(p: dict):
                      help="Textbook only = exact sentences from NCERT, no AI writing")
         else:
             st.caption("📖 Textbook-only mode: every answer is quoted straight from NCERT.")
+        with st.expander("🔬 Research features"):
+            cfg = load_tutor().config.get("retrieval", {})
+            for key, label, hlp in FEATURES:
+                st.session_state.setdefault(f"feat_{key}", bool(cfg.get(key, {}).get("enabled", False)))
+                st.toggle(label, key=f"feat_{key}", help=hlp)
+
+
+FEATURES = [
+    ("conformal", "🧭 Chapter check (conformal)", "When a question fits more than one chapter, offer 'Did you mean...?' buttons"),
+    ("figures", "🖼️ Textbook figures", "Show the real textbook picture from the page the answer came from"),
+    ("kg", "🕸️ Knowledge-graph rerank", "Re-order pages by shared textbook concepts (evaluated: no significant gain, so off by default)"),
+    ("mmr", "🔀 MMR diversity", "Prefer pages that say different things (evaluated: no accuracy change, so off by default)"),
+]
+
+
+def feature_flags() -> dict:
+    cfg = load_tutor().config.get("retrieval", {})
+    return {k: st.session_state.get(f"feat_{k}", bool(cfg.get(k, {}).get("enabled", False))) for k, _, _ in FEATURES}
+
+
+@st.cache_resource(show_spinner=False)
+def load_figures():
+    try:
+        from trace_tutor.figures import figure_index
+        return figure_index()
+    except Exception:
+        return None
 
 
 def _open_research():
@@ -557,6 +584,7 @@ def render_assistant_extras(m: dict, idx: int, p: dict, is_last: bool):
         chips.append(f'<span class="chip {cls}" title="{int(sup * 100)}% of sentences backed by the pages below">{label}</span>')
     chips.append(f'<span class="chip">⏱ {meta["secs"]:.1f}s{" · instant (remembered)" if meta.get("cached") else ""}</span>')
     st.markdown("".join(chips), unsafe_allow_html=True)
+    render_v2(meta, idx, is_last)
 
     if meta.get("sources"):
         with st.expander(f"📚 See the textbook pages ({len(meta['sources'])})"):
@@ -596,8 +624,61 @@ def render_assistant_extras(m: dict, idx: int, p: dict, is_last: bool):
             st.rerun()
 
 
+def v2_extras(tutor, flags, text, topic, grade, subject, ev, full, chapter) -> dict:
+    """Conformal chapter check + textbook figures. Never changes the answer itself."""
+    out = {}
+    if not ev or "don't cover that" in full:
+        return out
+    if chapter:
+        out["chapter"] = tutor.chapter_titles.get(chapter, chapter)
+    elif flags.get("conformal") and not topic:
+        try:
+            r = tutor.route_question(text, grade, subject)
+        except Exception:
+            r = None
+        if r:
+            used = ev[0].source_id
+            out["route"] = {"action": r["action"], "used": tutor.chapter_titles.get(used, used),
+                            "options": [(c, t, round(pr, 3)) for c, t, pr in r["options"] if c != used][:3]}
+    if flags.get("figures"):
+        fi = load_figures()
+        if fi is not None:
+            try:
+                out["figures"] = [{"path": f["abs_path"], "caption": clean(f["caption"], 120),
+                                   "label": f"{tutor.chapter_titles.get(f['source_id'], f['source_id'])} · page {f['page']}"}
+                                  for f in fi.figures_for_evidence(text, ev, k=2)]
+            except Exception:
+                pass
+    return out
+
+
+def render_v2(meta: dict, idx: int, is_last: bool):
+    if meta.get("chapter"):
+        st.caption(f"📘 Answered from the chapter you picked: **{meta['chapter']}**")
+    figs = [f for f in meta.get("figures", []) if Path(f["path"]).exists()]
+    if figs:
+        with st.expander(f"🖼️ Picture from your textbook ({len(figs)})", expanded=True):
+            cols = st.columns(len(figs))
+            for c, f in zip(cols, figs):
+                c.image(f["path"], caption=f"{f['label']}", width="stretch")
+    r = meta.get("route")
+    if not r:
+        return
+    if r["action"] == "clarify" and r["options"]:
+        st.markdown(f"🧭 I answered from **{r['used']}**, but your question also fits other chapters. Did you mean:")
+        cols = st.columns(len(r["options"]))
+        for c, (sid, title, _) in zip(cols, r["options"]):
+            if c.button(f"📘 {title}", key=f"ch_{idx}_{sid}", width="stretch", disabled=not is_last):
+                st.session_state.pending = {"text": meta["question"], "display": f"{meta['question']} *(in: {title})*",
+                                            "grade": meta["grade"], "subject": meta["subject"], "chapter": sid,
+                                            "nocache": True}
+                st.rerun()
+    elif r["action"] == "broad":
+        st.caption(f"🧭 This topic shows up in several chapters; I used the closest one: **{r['used']}**.")
+
+
 def answer_question(tutor, p: dict, text: str, display: str, forced=None, topic=None, use_cache=True,
-                    image=None):
+                    image=None, chapter=None):
     """Answer `text`. `topic` = the original question when this is a follow-up,
     so later follow-ups/quizzes build on the topic, not on nested templates."""
     with st.chat_message("user", avatar=p["avatar"]):
@@ -614,9 +695,11 @@ def answer_question(tutor, p: dict, text: str, display: str, forced=None, topic=
                 det_grade, subject, _ = tutor.detect_context(text)
             grade = max(p["grade"], det_grade)
             ahead = det_grade > p["grade"]
+        flags = feature_flags()
+        tutor.flags = flags
         with st.spinner("📖 Opening your textbook..."):
             result = tutor.ask_stream(text, grade=grade, subject=subject, use_cache=use_cache,
-                                      extractive=answer_mode() == "textbook")
+                                      extractive=answer_mode() == "textbook", chapter=chapter)
         hint = st.empty()
         if result["evidence"] and not result.get("cached") and not result.get("extractive"):
             top = result["evidence"][0]
@@ -640,6 +723,7 @@ def answer_question(tutor, p: dict, text: str, display: str, forced=None, topic=
             "sources": [{"label": source_label(b), "text": clean(b.text)} for b in ev],
             "evidence_texts": [b.text for b in ev], "key": f"a{time.time_ns()}",
             "extractive": bool(result.get("extractive"))}
+    meta.update(v2_extras(tutor, flags, text, topic, grade, subject, ev, full, chapter))
     st.session_state.messages.append({"role": "user", "content": display, "image": image})
     st.session_state.messages.append({"role": "assistant", "content": full, "meta": meta})
     if ev and "don't cover that" not in full and not meta["extractive"]:
@@ -685,6 +769,30 @@ def hear_any(audio_bytes: bytes) -> str:
     return r.json().get("text", "").strip()
 
 
+PHOTO_MATCH_MIN = 0.85  # CLIP image-image cosine; see reports/clip_adapter.md
+
+
+def photo_match(image_bytes: bytes):
+    """Find the textbook figure a photo shows (CLIP image embedding, nearest neighbour)."""
+    if not feature_flags().get("figures"):
+        return None
+    fi = load_figures()
+    if fi is None:
+        return None
+    try:
+        from io import BytesIO
+        from PIL import Image
+        p = st.session_state.get("profile", {})
+        hits = fi.search_by_image(Image.open(BytesIO(image_bytes)), k=1, grade=p.get("grade"))
+    except Exception:
+        return None
+    if not hits or hits[0]["score"] < PHOTO_MATCH_MIN:
+        return None
+    h = hits[0]
+    return {"title": load_tutor().chapter_titles.get(h["source_id"], h["source_id"]), "page": h["page"],
+            "caption": clean(h["caption"], 200), "score": h["score"]}
+
+
 def combine_inputs(val) -> dict | None:
     """Merge typed text, a photo (OCR) and a voice note into one question."""
     typed = (val.text or "").strip() if hasattr(val, "text") else str(val).strip()
@@ -714,7 +822,12 @@ def combine_inputs(val) -> dict | None:
         if seen:
             parts.append(seen)
             display.append(f"📸 *I read:* {clean(seen, 200)}")
-        else:
+        match = photo_match(image)
+        if match:
+            display.append(f"🖼️ *Looks like the picture in* **{match['title']}** (page {match['page']})")
+            if not parts:  # photo only, no readable words: ask about the matched textbook picture
+                parts.append(f"Explain this picture: {match['caption']}")
+        if not seen and not match:
             st.toast("I couldn't read words in that photo - try a sharper, closer one.", icon="📸")
     text = " ".join(parts).strip()
     if not text:
@@ -937,12 +1050,45 @@ def learning_map(p: dict):
     st.graphviz_chart("\n".join(lines + ["}"]), width="stretch")
     st.markdown("#### My thinking levels")
     level_bars(sm)
+    concept_web(p)
     if sm.history:
         st.markdown("#### Recent Brain Check answers")
         for h in reversed(sm.history[-8:]):
             c = graph.concepts.get(h["c"])
             st.markdown(f"{'✅' if h['ok'] else '❌'} {c.label if c else h['c']} · "
                         f"{LEVEL_INFO[h['l']][0]} {LEVEL_INFO[h['l']][1]} → mastery {int(h['p'] * 100)}%")
+
+
+def concept_web(p: dict):
+    """Explore the corpus knowledge graph: a concept, what it links to, where it is taught."""
+    tutor = load_tutor()
+    kg = tutor.kg
+    if kg is None:
+        return
+    st.markdown("#### 🕸️ Textbook concept web")
+    k = kg.stats()
+    st.caption(f"Built automatically from your textbooks: {k['concepts']:,} concepts, "
+               f"{k['co_occurrence_edges']:,} links. Type a topic to see what it connects to and where it is taught.")
+    default = "fraction" if p.get("grade", 6) <= 5 else "magnet"
+    q = st.text_input("Topic", value=default, key="kg_topic", label_visibility="collapsed")
+    seeds = [t for t in dict.fromkeys(__import__("trace_tutor.rerank_plus", fromlist=["terms"]).terms(q or "")) if t in kg.idf]
+    if not seeds:
+        st.caption("I couldn't find that word in the textbooks - try another one.")
+        return
+    seed = max(seeds, key=lambda t: (len(kg.neighbours.get(t, [])) > 0, " " in t, kg.idf[t]))
+    nbrs = kg.neighbours.get(seed, [])[:8]
+    chs = [c for c, terms_ in kg.chapters.items() if seed in terms_]
+    chs.sort(key=lambda c: (int(re.search(r"_g(\d+)", c).group(1)), int(re.search(r"_ch(\d+)", c).group(1))))
+    lines = ['digraph W {', 'rankdir=LR; bgcolor="transparent";',
+             'node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11];',
+             f'"{seed}" [fillcolor="#FFD166", fontsize=14];']
+    for n in nbrs:
+        lines += [f'"{n}" [fillcolor="#E8F1FF"];', f'"{seed}" -> "{n}" [dir=none, color="#7A9CC6"];']
+    for c in chs[:5]:
+        g = re.search(r"_g(\d+)", c).group(1)
+        title = tutor.chapter_titles.get(c, c).replace('"', "'")
+        lines += [f'"{c}" [label="📘 Grade {g}\\n{title}", fillcolor="#E6F7E6"];', f'"{c}" -> "{seed}" [style=dashed, label="teaches"];']
+    st.graphviz_chart("\n".join(lines + ["}"]), width="stretch")
 
 
 ARCH_DOT = """digraph A {
@@ -953,13 +1099,17 @@ subgraph cluster_in { label="1 · Multimodal input"; style="rounded,dashed"; col
   T [label="Text"]; P [label="Photo → OCR\\n(Tesseract)"]; V [label="Voice → Whisper"]; }
 subgraph cluster_ret { label="2 · Grounded retrieval (NCERT Gr 3-8, 4,206 bundles)"; style="rounded,dashed"; color="#999999";
   D [label="Grade & subject\\ndetection"]; H [label="Hybrid search\\nBM25 + MiniLM + RRF"]; R [label="Cross-encoder\\nrerank"];
-  S [label="PS-Evidence selector\\n(roles, grade fit,\\nprerequisites)"]; N [label="Neighbour\\nexpansion"]; }
+  S [label="PS-Evidence selector\\n(roles, grade fit,\\nprerequisites)"]; N [label="Neighbour\\nexpansion"];
+  KGR [label="Corpus-KG rerank\\n+ MMR (optional)", fillcolor="#F3E8FF"]; CF [label="Mondrian conformal\\nrouter: answer /\\nclarify / refuse", fillcolor="#F3E8FF"]; }
+subgraph cluster_fig { label="Textbook figures"; style="rounded,dashed"; color="#999999";
+  CL [label="CLIP ViT-B/32\\n+ NCERT adapter", fillcolor="#F3E8FF"]; }
 subgraph cluster_gen { label="3 · Answer"; style="rounded,dashed"; color="#999999";
   X [label="Textbook-only\\nextractive"]; G [label="Explain mode\\nLLM on evidence only"]; F [label="Faithfulness gate\\n(semantic support)", fillcolor="#FFF2CC"]; }
 subgraph cluster_cog { label="4 · Cognitive-level testing loop"; style="rounded,dashed"; color="#999999";
   Q [label="Bloom-level question\\n(generated + cross-model\\nverified)", fillcolor="#E6F7E6"]; K [label="BKT mastery per\\nconcept × level\\n(fitted on real data)", fillcolor="#E6F7E6"];
   PO [label="Policy: counter-question ↑\\nexplain & retry ↻\\nprerequisite ↓", fillcolor="#E6F7E6"]; KG [label="Knowledge graph\\n(prerequisites)", fillcolor="#E6F7E6"]; }
-T -> D; P -> D; V -> D; D -> H -> R -> S -> N; N -> X; N -> G; X -> F; G -> F;
+T -> D; P -> D; V -> D; D -> H -> R -> KGR -> S -> N; R -> CF [style=dashed]; CF -> S [label="chapter", style=dashed];
+P -> CL [label="photo match", style=dashed]; N -> CL [label="page figure", style=dashed]; N -> X; N -> G; X -> F; G -> F;
 F -> Q [label="topic"]; Q -> K [label="score"]; K -> PO; KG -> PO; PO -> Q [label="next item"]; PO -> G [label="tailored\\nexplanation"];
 }"""
 
@@ -1010,6 +1160,54 @@ def _ablation_from_checkpoint():
             "summary": summary, "rows": rows}
 
 
+def retrieval_v2_tab(pd):
+    ret, clip = _rjson("research/retrieval_eval.json"), _rjson("research/clip_eval.json")
+    if not ret and not clip:
+        st.info("Run `python scripts/run_retrieval_eval.py` and `python scripts/run_clip_adapter.py` to fill this tab.")
+        return
+    if ret:
+        st.markdown("#### Which retrieval stages find the right chapter?")
+        st.caption(f"{ret['n_queries']} silver questions written from the textbook itself (questions and definitions); "
+                   "the question's own page is removed from the index, so it must be found from other pages. "
+                   "Gold = the chapter. Brackets = 95% bootstrap confidence interval.")
+        rows = [{"Variant": v, "Hit@1": m["hit1"][0], "Hit@1 95% CI": f"{m['hit1'][1]}–{m['hit1'][2]}",
+                 "Hit@3": m["hit3"][0], "MRR": m["mrr"][0], "Redundancy of top-3": m.get("redundancy3")}
+                for v, m in ret["retrieval"].items()]
+        df = pd.DataFrame(rows)
+        st.bar_chart(df.set_index("Variant")[["Hit@1", "Hit@3"]], stack=False, horizontal=True)
+        st.dataframe(df, hide_index=True, width="stretch")
+        k = ret["kg"]
+        st.markdown(f"**Corpus knowledge graph:** {k['concepts']:,} concepts · {k['co_occurrence_edges']:,} co-occurrence edges · "
+                    f"{k['chapter_membership_edges']:,} concept→chapter edges · {k['chapters']} chapters (built from the textbook, no LLM).")
+        c = ret["conformal"]
+        st.markdown(f"#### Grade-conditional conformal routing (target ≥ {100 * (1 - c['alpha']):.0f}% coverage)")
+        st.caption("For each grade separately, the router learns how unsure it may be and returns a *set* of chapters "
+                   "that contains the right one with the target probability. 1 chapter → answer; 2–3 → ask "
+                   "'did you mean...?'; more → answer from the closest, flagged; nothing relevant → refuse.")
+        prow = [{"Grade": g, "Coverage (per-grade)": x["coverage"], "Coverage (one threshold)": x["marginal_coverage"],
+                 "Avg. chapters in set": x["set_size"], "Answer %": x["answer"], "Clarify %": x["clarify"],
+                 "Broad %": x.get("broad", 0), "Refuse %": x["refuse"]} for g, x in c["per_grade"].items()]
+        st.dataframe(pd.DataFrame(prow), hide_index=True, width="stretch")
+        rs = c.get("repeated_splits")
+        if rs:
+            m = st.columns(4)
+            m[0].metric("Coverage (20 splits)", f"{rs['coverage_mean']}%")
+            m[1].metric("Worst grade, per-grade", f"{rs['worst_grade_mondrian_mean']}%")
+            m[2].metric("Worst grade, one threshold", f"{rs['worst_grade_marginal_mean']}%")
+            m[3].metric("Off-syllabus refused", f"{c['eval_v2']['out_of_scope_refused']:.0f}%")
+    if clip:
+        st.markdown("#### Textbook figures: CLIP + NCERT adapter")
+        st.caption(f"{clip['n_figures']:,} figures re-extracted from the NCERT PDFs with weak captions (nearby text). "
+                   f"Tested on {clip['test_chapters']} chapters never seen in training.")
+        rows = []
+        for task in clip["zero-shot CLIP"]:
+            for met, z in clip["zero-shot CLIP"][task].items():
+                a = clip["CLIP + adapter"][task][met]
+                rows.append({"Task": task, "Metric": met, "Zero-shot CLIP": z[0], "+ Adapter": a[0],
+                             "Adapter 95% CI": f"{a[1]}–{a[2]}"})
+        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+
+
 def research_dashboard():
     import pandas as pd
     st.markdown("### 📊 Research Dashboard")
@@ -1035,7 +1233,7 @@ def research_dashboard():
                     delta_color="inverse")
 
     t = st.tabs(["🎯 Overview", "📚 Literature", "🧪 RAG ablations", "🧠 Cognitive testing",
-                 "🤖 Models", "✅ Findings & limits"])
+                 "🤖 Models", "🧭 Retrieval v2", "✅ Findings & limits"])
 
     with t[0]:
         st.markdown("#### Research questions")
@@ -1160,6 +1358,9 @@ def research_dashboard():
                     "- **Textbook-only mode:** no language model at all — verbatim NCERT sentences.")
 
     with t[5]:
+        retrieval_v2_tab(pd)
+
+    with t[6]:
         st.markdown("#### Findings")
         st.markdown(
             "- Grounding trade-off (ablations, phi3, answer-key scoring): the LLM alone was correct on 93% of easy "
@@ -1172,20 +1373,34 @@ def research_dashboard():
             "- Retrieval quality is the main lever: weak answers trace back to pages without a clean definition.\n"
             "- Real data: BKT reaches test AUC ≈0.70-0.75 on ASSISTments, typical for this model family.\n"
             "- Synthetic data: the sequence GAN matched held-out real data far more closely than the simple simulator.\n"
-            "- The adaptive loop estimated student knowledge with ~25% lower error than fixed or random quizzing in simulation.")
+            "- The adaptive loop estimated student knowledge with ~25% lower error than fixed or random quizzing in simulation.\n"
+            "- Retrieval v2 (720 leakage-controlled silver questions): the cross-encoder is the one stage with a significant "
+            "gain (chapter Hit@1 52% → 61%). The corpus knowledge graph (5.7k concepts) and MMR give no significant accuracy "
+            "change; MMR makes the top-3 pages 7% less repetitive at no cost. Both stay optional.\n"
+            "- Grade-conditional conformal routing keeps its promise: 92% coverage at a 90% target over 20 random splits, "
+            "and the weakest grade gets 84.5% vs 79.1% with one shared threshold. The price is large chapter sets "
+            "(the chapter guess is right only 57% of the time), which the app turns into 'did you mean...?' buttons.\n"
+            "- Textbook figures: 2,462 figures re-extracted from the PDFs. A small low-rank CLIP adapter trained on "
+            "figure-caption and figure-page pairs finds a photo's chapter better on unseen chapters "
+            "(Hit@10 38% → 47%), while caption ↔ figure search stays at zero-shot level.")
         st.markdown("#### Limitations (honest)")
         st.markdown(
             "- No real-student learning study yet — simulation and offline evaluation only.\n"
             "- Bloom level of generated questions is verified by a model, not yet by human raters.\n"
             "- Real data is US middle-school maths; Bloom mapping via difficulty is an assumption.\n"
             "- Corpus covers Grades 3-8 English NCERT; no pre-primary, no Indian languages yet.\n"
-            "- Small evaluation set (36 questions); LLM-as-judge can err.")
+            "- Small evaluation set (36 questions); LLM-as-judge can err.\n"
+            "- Silver questions come from the textbook itself (chapter-level gold), not from children; "
+            "figure captions are weak (nearby text), so CLIP numbers are lower bounds.\n"
+            "- Conformal coverage is marginal per grade, not per question; the guarantee assumes future questions "
+            "look like the calibration questions.")
         st.markdown("#### Next steps")
         st.markdown("1. Pilot: 15-20 students, pre/post test, Brain Check vs plain quiz\n"
                     "2. Two teachers rate question Bloom levels (inter-rater agreement)\n"
                     "3. Pre-primary play-based picture/voice version mapped to the Holistic Progress Card\n"
                     "4. Hindi and regional-language corpus")
-        reps = [ROOT / "reports/rag_ablations.md", ROOT / "reports/cognitive_experiments.md"]
+        reps = [ROOT / "reports/rag_ablations.md", ROOT / "reports/cognitive_experiments.md",
+                ROOT / "reports/retrieval_eval.md", ROOT / "reports/clip_adapter.md"]
         for rp in reps:
             if rp.exists():
                 st.download_button(f"⬇️ {rp.name}", rp.read_text(encoding="utf-8"), file_name=rp.name, key=f"dl_{rp.name}")
@@ -1299,6 +1514,6 @@ def main():
         forced = {"grade": pending["grade"], "subject": pending["subject"]} if "grade" in pending else None
         answer_question(tutor, p, pending["text"], pending["display"], forced,
                         topic=pending.get("topic"), use_cache=not pending.get("nocache"),
-                        image=pending.get("image"))
+                        image=pending.get("image"), chapter=pending.get("chapter"))
 
 main()

@@ -68,6 +68,23 @@ retrieval:
     top_k: 12
     device: "cpu"
 
+  # --- v2 research stages (scripts/run_retrieval_eval.py, reports/retrieval_eval.md) ---
+  # Off = original pipeline. The app's sidebar "Research features" can switch them per session.
+  mmr:
+    enabled: false        # evaluated: no gain in chapter Hit@1; lowers page redundancy
+    lambda: 0.7
+  kg:
+    enabled: false        # evaluated: +0.9 Hit@1 but -1.9 Hit@3, CIs overlap -> not default
+    path: "data/kg/corpus_kg.json"
+    alpha: 0.4
+    beta: 0.35
+    gamma: 0.25
+  conformal:
+    enabled: true         # adds "which chapter did you mean?" buttons; never blocks an answer
+    path: "data/conformal/router.json"
+  figures:
+    enabled: true         # show textbook figures from the answer's pages (needs data/figures)
+
 selection:
   method: "PS-Evidence"
   max_bundles: 3

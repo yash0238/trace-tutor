@@ -12,6 +12,8 @@ Tests all components end-to-end:
 """
 
 import sys
+sys.modules["_asyncio"] = None  # Windows/Py3.13 torch+asyncio crash workaround
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "src"))
 

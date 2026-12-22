@@ -145,6 +145,18 @@ ollama pull llama3.2:3b
    It shows the research questions, architecture, plan, literature review (downloadable), RAG
    ablations, the cognitive-testing experiments (real student data, simulator vs GAN, adaptive loop
    vs baselines), model comparison, and findings and limitations.
+   The **🧭 Retrieval v2** tab holds the retrieval ablations, the conformal-routing coverage per grade,
+   and the CLIP figure results.
+6. **Sidebar → 🔬 Research features** (switches for this session):
+   - **🧭 Chapter check (conformal):** when a question could belong to several chapters, the answer
+     ends with "Did you mean…?" chapter buttons. Pressing one re-answers from that chapter only.
+     Try *"What are the states of water?"*.
+   - **🖼️ Textbook figures:** shows the real textbook picture from the page the answer came from.
+     A photo of a textbook figure is recognised and matched to its chapter (needs section 10).
+   - **🕸️ Knowledge-graph rerank** and **🔀 MMR diversity:** optional retrieval stages, off by
+     default because the evaluation found no significant accuracy gain.
+   - **My Map → 🕸️ Textbook concept web:** type a topic (e.g. *evaporation*) to see linked concepts
+     and the chapters that teach it, from the 5,684-concept knowledge graph.
 
 ---
 
@@ -178,6 +190,10 @@ in Command Prompt, with Ollama running.
 | Knowledge tracing on real data, Bloom-level parameters, simulator vs GAN, adaptive-loop simulation | `.venv\Scripts\python.exe scripts\run_cognitive_experiments.py` | ~25 min | `reports\cognitive_experiments.md`, `data\cognitive\results.json` |
 | RAG ablations (6 pipeline variants × 36 questions, answer-key scoring) | `.venv\Scripts\python.exe scripts\run_rag_ablations.py` | ~1.5–2 h | `reports\rag_ablations.md`, `data\research\ablations.json` |
 | System self-test | `.venv\Scripts\python.exe test_complete_system.py` | ~2 min | pass/fail list |
+| Retrieval ablations, MMR, corpus knowledge graph, grade-conditional conformal routing (720 silver questions) | `.venv\Scripts\python.exe scripts\run_retrieval_eval.py` | ~25 min | `reports\retrieval_eval.md`, `data\research\retrieval_eval.json`, `data\kg\`, `data\conformal\` |
+| CLIP adapter for textbook figures (needs the figures, see section 10) | `.venv\Scripts\python.exe scripts\run_clip_adapter.py` | ~5–10 min | `reports\clip_adapter.md`, `data\research\clip_eval.json` |
+| New-feature checks (conformal, MMR, KG, figures) | `.venv\Scripts\python.exe tests\test_v2_features.py` | ~1 min | pass/fail list |
+| Whole-app click-through test (every page and button, headless) | `.venv\Scripts\python.exe tests\test_app_ui.py` | ~5 min | pass/fail list |
 
 - **Real student data:** `data\external\` holds the public ASSISTments 2009/2015 releases.
 - **Answer key for the ablations:** `data\gold\eval_v2_rubric.json`.
@@ -194,6 +210,15 @@ so this is only needed to change or extend it:
 .venv\Scripts\python.exe scripts\build_corpus_chapters.py --help
 ```
 NCERT content is used for research and evaluation only (see `docs\data_rights.md`).
+
+**Textbook pictures (optional).** The figure images are not in GitHub (size and NCERT rights). Without
+them the app works normally and simply does not show textbook pictures. To turn them on:
+1. Download the chapter-wise ZIPs for the six books from https://ncert.nic.in/textbook.php
+   (Maths Grade 3, 4, 5 and Science Grade 6, 7, 8). Unzip each into `data\raw\<code>\<code>\`, for
+   example `data\raw\cemm1dd\cemm1dd\cemm101.pdf`. Codes: `cemm1dd`, `demm1dd`, `eemm1dd`,
+   `fecu1dd`, `gecu1dd`, `hecu1dd`.
+2. Run `.venv\Scripts\python.exe scripts\extract_figures.py` (about 10 minutes, about 370 MB of images).
+3. Restart the app. The figure search index and adapter are already in the repository.
 
 ---
 

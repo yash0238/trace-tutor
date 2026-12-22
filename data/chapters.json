@@ -1,0 +1,482 @@
+{
+ "ncert_mathematics_g3_ch1": {
+  "title": "What's in a Name?",
+  "grade": 3,
+  "subject": "Mathematics",
+  "chapter": 1
+ },
+ "ncert_mathematics_g3_ch2": {
+  "title": "Toy Joy",
+  "grade": 3,
+  "subject": "Mathematics",
+  "chapter": 2
+ },
+ "ncert_mathematics_g3_ch3": {
+  "title": "Double Century",
+  "grade": 3,
+  "subject": "Mathematics",
+  "chapter": 3
+ },
+ "ncert_mathematics_g3_ch4": {
+  "title": "Vacation with My Nani Maa",
+  "grade": 3,
+  "subject": "Mathematics",
+  "chapter": 4
+ },
+ "ncert_mathematics_g3_ch5": {
+  "title": "Fun with Shapes",
+  "grade": 3,
+  "subject": "Mathematics",
+  "chapter": 5
+ },
+ "ncert_mathematics_g3_ch6": {
+  "title": "House of Hundreds",
+  "grade": 3,
+  "subject": "Mathematics",
+  "chapter": 6
+ },
+ "ncert_mathematics_g3_ch7": {
+  "title": "Raksha Bandhan",
+  "grade": 3,
+  "subject": "Mathematics",
+  "chapter": 7
+ },
+ "ncert_mathematics_g3_ch8": {
+  "title": "Fair Share",
+  "grade": 3,
+  "subject": "Mathematics",
+  "chapter": 8
+ },
+ "ncert_mathematics_g3_ch9": {
+  "title": "House of Hundreds - II",
+  "grade": 3,
+  "subject": "Mathematics",
+  "chapter": 9
+ },
+ "ncert_mathematics_g3_ch10": {
+  "title": "Fun at Class Party!",
+  "grade": 3,
+  "subject": "Mathematics",
+  "chapter": 10
+ },
+ "ncert_mathematics_g3_ch11": {
+  "title": "Filling and Lifting",
+  "grade": 3,
+  "subject": "Mathematics",
+  "chapter": 11
+ },
+ "ncert_mathematics_g3_ch12": {
+  "title": "Give and Take",
+  "grade": 3,
+  "subject": "Mathematics",
+  "chapter": 12
+ },
+ "ncert_mathematics_g3_ch13": {
+  "title": "Time Goes On",
+  "grade": 3,
+  "subject": "Mathematics",
+  "chapter": 13
+ },
+ "ncert_mathematics_g3_ch14": {
+  "title": "The Surajkund Fair",
+  "grade": 3,
+  "subject": "Mathematics",
+  "chapter": 14
+ },
+ "ncert_mathematics_g4_ch1": {
+  "title": "Shapes Around Us",
+  "grade": 4,
+  "subject": "Mathematics",
+  "chapter": 1
+ },
+ "ncert_mathematics_g4_ch2": {
+  "title": "Hide and Seek",
+  "grade": 4,
+  "subject": "Mathematics",
+  "chapter": 2
+ },
+ "ncert_mathematics_g4_ch3": {
+  "title": "Patterns Around Us",
+  "grade": 4,
+  "subject": "Mathematics",
+  "chapter": 3
+ },
+ "ncert_mathematics_g4_ch4": {
+  "title": "Thousands Around Us",
+  "grade": 4,
+  "subject": "Mathematics",
+  "chapter": 4
+ },
+ "ncert_mathematics_g4_ch5": {
+  "title": "Sharing and Measuring",
+  "grade": 4,
+  "subject": "Mathematics",
+  "chapter": 5
+ },
+ "ncert_mathematics_g4_ch6": {
+  "title": "Measuring Length",
+  "grade": 4,
+  "subject": "Mathematics",
+  "chapter": 6
+ },
+ "ncert_mathematics_g4_ch7": {
+  "title": "The Cleanest Village",
+  "grade": 4,
+  "subject": "Mathematics",
+  "chapter": 7
+ },
+ "ncert_mathematics_g4_ch8": {
+  "title": "Weigh It, Pour It",
+  "grade": 4,
+  "subject": "Mathematics",
+  "chapter": 8
+ },
+ "ncert_mathematics_g4_ch9": {
+  "title": "Equal Groups",
+  "grade": 4,
+  "subject": "Mathematics",
+  "chapter": 9
+ },
+ "ncert_mathematics_g4_ch10": {
+  "title": "Elephants, Tigers, and Leopards",
+  "grade": 4,
+  "subject": "Mathematics",
+  "chapter": 10
+ },
+ "ncert_mathematics_g4_ch11": {
+  "title": "Fun with Symmetry",
+  "grade": 4,
+  "subject": "Mathematics",
+  "chapter": 11
+ },
+ "ncert_mathematics_g4_ch12": {
+  "title": "Ticking Clocks and Turning Calendar",
+  "grade": 4,
+  "subject": "Mathematics",
+  "chapter": 12
+ },
+ "ncert_mathematics_g4_ch13": {
+  "title": "The Transport Museum",
+  "grade": 4,
+  "subject": "Mathematics",
+  "chapter": 13
+ },
+ "ncert_mathematics_g4_ch14": {
+  "title": "Data Handling",
+  "grade": 4,
+  "subject": "Mathematics",
+  "chapter": 14
+ },
+ "ncert_mathematics_g5_ch1": {
+  "title": "We the Travellers — I",
+  "grade": 5,
+  "subject": "Mathematics",
+  "chapter": 1
+ },
+ "ncert_mathematics_g5_ch2": {
+  "title": "Fractions Playing with a Grid",
+  "grade": 5,
+  "subject": "Mathematics",
+  "chapter": 2
+ },
+ "ncert_mathematics_g5_ch3": {
+  "title": "Angles as Turns",
+  "grade": 5,
+  "subject": "Mathematics",
+  "chapter": 3
+ },
+ "ncert_mathematics_g5_ch4": {
+  "title": "We the Travellers — II",
+  "grade": 5,
+  "subject": "Mathematics",
+  "chapter": 4
+ },
+ "ncert_mathematics_g5_ch5": {
+  "title": "Far and Near",
+  "grade": 5,
+  "subject": "Mathematics",
+  "chapter": 5
+ },
+ "ncert_mathematics_g5_ch6": {
+  "title": "The Dairy Farm",
+  "grade": 5,
+  "subject": "Mathematics",
+  "chapter": 6
+ },
+ "ncert_mathematics_g5_ch7": {
+  "title": "Shapes and Patterns",
+  "grade": 5,
+  "subject": "Mathematics",
+  "chapter": 7
+ },
+ "ncert_mathematics_g5_ch8": {
+  "title": "Weight and Capacity",
+  "grade": 5,
+  "subject": "Mathematics",
+  "chapter": 8
+ },
+ "ncert_mathematics_g5_ch9": {
+  "title": "Coconut Farm",
+  "grade": 5,
+  "subject": "Mathematics",
+  "chapter": 9
+ },
+ "ncert_mathematics_g5_ch10": {
+  "title": "Symmetrical Designs",
+  "grade": 5,
+  "subject": "Mathematics",
+  "chapter": 10
+ },
+ "ncert_mathematics_g5_ch11": {
+  "title": "Grandmother’s Quilt",
+  "grade": 5,
+  "subject": "Mathematics",
+  "chapter": 11
+ },
+ "ncert_mathematics_g5_ch12": {
+  "title": "Racing Seconds",
+  "grade": 5,
+  "subject": "Mathematics",
+  "chapter": 12
+ },
+ "ncert_mathematics_g5_ch13": {
+  "title": "Animal Jumps",
+  "grade": 5,
+  "subject": "Mathematics",
+  "chapter": 13
+ },
+ "ncert_mathematics_g5_ch14": {
+  "title": "Maps And Locations",
+  "grade": 5,
+  "subject": "Mathematics",
+  "chapter": 14
+ },
+ "ncert_mathematics_g5_ch15": {
+  "title": "Data Through Pictures",
+  "grade": 5,
+  "subject": "Mathematics",
+  "chapter": 15
+ },
+ "ncert_science_g6_ch1": {
+  "title": "The Wonderful World of Science",
+  "grade": 6,
+  "subject": "Science",
+  "chapter": 1
+ },
+ "ncert_science_g6_ch2": {
+  "title": "Diversity in the Living World",
+  "grade": 6,
+  "subject": "Science",
+  "chapter": 2
+ },
+ "ncert_science_g6_ch3": {
+  "title": "Mindful Eating: A Path to a Healthy Body",
+  "grade": 6,
+  "subject": "Science",
+  "chapter": 3
+ },
+ "ncert_science_g6_ch4": {
+  "title": "Exploring Magnets",
+  "grade": 6,
+  "subject": "Science",
+  "chapter": 4
+ },
+ "ncert_science_g6_ch5": {
+  "title": "Measurement of Length and Motion",
+  "grade": 6,
+  "subject": "Science",
+  "chapter": 5
+ },
+ "ncert_science_g6_ch6": {
+  "title": "Materials Around Us",
+  "grade": 6,
+  "subject": "Science",
+  "chapter": 6
+ },
+ "ncert_science_g6_ch7": {
+  "title": "Temperature and its Measurement",
+  "grade": 6,
+  "subject": "Science",
+  "chapter": 7
+ },
+ "ncert_science_g6_ch8": {
+  "title": "A Journey through States of Water",
+  "grade": 6,
+  "subject": "Science",
+  "chapter": 8
+ },
+ "ncert_science_g6_ch9": {
+  "title": "Methods of Separation in Everyday Life",
+  "grade": 6,
+  "subject": "Science",
+  "chapter": 9
+ },
+ "ncert_science_g6_ch10": {
+  "title": "Living Creatures: Exploring their Characteristics",
+  "grade": 6,
+  "subject": "Science",
+  "chapter": 10
+ },
+ "ncert_science_g6_ch11": {
+  "title": "Nature’s Treasures",
+  "grade": 6,
+  "subject": "Science",
+  "chapter": 11
+ },
+ "ncert_science_g6_ch12": {
+  "title": "Beyond Earth",
+  "grade": 6,
+  "subject": "Science",
+  "chapter": 12
+ },
+ "ncert_science_g7_ch1": {
+  "title": "The Ever-Evolving World of Science",
+  "grade": 7,
+  "subject": "Science",
+  "chapter": 1
+ },
+ "ncert_science_g7_ch2": {
+  "title": "Exploring Substances: Acidic, Basic, and Neutral",
+  "grade": 7,
+  "subject": "Science",
+  "chapter": 2
+ },
+ "ncert_science_g7_ch3": {
+  "title": "Electricity: Circuits and their Components",
+  "grade": 7,
+  "subject": "Science",
+  "chapter": 3
+ },
+ "ncert_science_g7_ch4": {
+  "title": "The World of Metals and Non-metals",
+  "grade": 7,
+  "subject": "Science",
+  "chapter": 4
+ },
+ "ncert_science_g7_ch5": {
+  "title": "Changes Around Us: Physical and Chemical",
+  "grade": 7,
+  "subject": "Science",
+  "chapter": 5
+ },
+ "ncert_science_g7_ch6": {
+  "title": "Adolescence: A Stage of Growth and Change",
+  "grade": 7,
+  "subject": "Science",
+  "chapter": 6
+ },
+ "ncert_science_g7_ch7": {
+  "title": "Heat Transfer in Nature",
+  "grade": 7,
+  "subject": "Science",
+  "chapter": 7
+ },
+ "ncert_science_g7_ch8": {
+  "title": "Measurement of Time and Motion",
+  "grade": 7,
+  "subject": "Science",
+  "chapter": 8
+ },
+ "ncert_science_g7_ch9": {
+  "title": "Life Processes in Animals",
+  "grade": 7,
+  "subject": "Science",
+  "chapter": 9
+ },
+ "ncert_science_g7_ch10": {
+  "title": "Life Processes in Plants",
+  "grade": 7,
+  "subject": "Science",
+  "chapter": 10
+ },
+ "ncert_science_g7_ch11": {
+  "title": "Light: Shadows and Refl ections",
+  "grade": 7,
+  "subject": "Science",
+  "chapter": 11
+ },
+ "ncert_science_g7_ch12": {
+  "title": "Earth, Moon, and the Sun",
+  "grade": 7,
+  "subject": "Science",
+  "chapter": 12
+ },
+ "ncert_science_g8_ch1": {
+  "title": "Exploring the Investigative World of Science",
+  "grade": 8,
+  "subject": "Science",
+  "chapter": 1
+ },
+ "ncert_science_g8_ch2": {
+  "title": "The Invisible Living World: Beyond Our Naked Eye",
+  "grade": 8,
+  "subject": "Science",
+  "chapter": 2
+ },
+ "ncert_science_g8_ch3": {
+  "title": "Health: The Ultimate Treasure",
+  "grade": 8,
+  "subject": "Science",
+  "chapter": 3
+ },
+ "ncert_science_g8_ch4": {
+  "title": "Electricity: Magnetic and Heating Effects",
+  "grade": 8,
+  "subject": "Science",
+  "chapter": 4
+ },
+ "ncert_science_g8_ch5": {
+  "title": "Exploring Forces",
+  "grade": 8,
+  "subject": "Science",
+  "chapter": 5
+ },
+ "ncert_science_g8_ch6": {
+  "title": "Pressure, Winds, Storms, and Cyclones",
+  "grade": 8,
+  "subject": "Science",
+  "chapter": 6
+ },
+ "ncert_science_g8_ch7": {
+  "title": "Particulate Nature of Matter",
+  "grade": 8,
+  "subject": "Science",
+  "chapter": 7
+ },
+ "ncert_science_g8_ch8": {
+  "title": "Nature of Matter : Elements, Compounds, and Mixtures",
+  "grade": 8,
+  "subject": "Science",
+  "chapter": 8
+ },
+ "ncert_science_g8_ch9": {
+  "title": "The Amazing World of Solutes, Solvents, and Solutions",
+  "grade": 8,
+  "subject": "Science",
+  "chapter": 9
+ },
+ "ncert_science_g8_ch10": {
+  "title": "Light: Mirrors and Lenses",
+  "grade": 8,
+  "subject": "Science",
+  "chapter": 10
+ },
+ "ncert_science_g8_ch11": {
+  "title": "Keeping Time with the Skies",
+  "grade": 8,
+  "subject": "Science",
+  "chapter": 11
+ },
+ "ncert_science_g8_ch12": {
+  "title": "How Nature Works in Harmony",
+  "grade": 8,
+  "subject": "Science",
+  "chapter": 12
+ },
+ "ncert_science_g8_ch13": {
+  "title": "Our Home: Earth, a Unique Life Sustaining Planet",
+  "grade": 8,
+  "subject": "Science",
+  "chapter": 13
+ }
+}
